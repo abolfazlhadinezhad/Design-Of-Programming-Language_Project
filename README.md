@@ -1,6 +1,6 @@
 # NITLang
 
-NITLang is a small educational language implemented in Python 3.11+ using only the standard library. Phases 01–05 provide a shared front-end, surface-to-core desugaring, a static type checker, and two execution backends. The default tree-walk interpreter supports variables, control flow, functions, recursion, lambdas, lexical closures, lists, `map`, memory cells, typed references, classes, single inheritance, dynamic method dispatch, and string exceptions. The bytecode VM supports the required primitive-value, arithmetic, comparison, variable, print, and control-flow subset. Range `for` loops and short-circuit `and` are lowered into core constructs. The implemented syntax and design choices are described in [docs/language-spec.md](docs/language-spec.md).
+NITLang is a small educational language implemented in Python 3.11+ using only the standard library. Phases 01–06 provide a shared front-end, surface-to-core desugaring, a static type checker, and two execution backends. The default tree-walk interpreter supports variables, control flow, functions, recursion, lambdas, lexical closures, lists, `map`, memory cells, typed references, classes, single inheritance, dynamic method dispatch, string exceptions, and literal pattern matching. The bytecode VM supports the required primitive-value, arithmetic, comparison, variable, print, and control-flow subset. Range `for` loops and short-circuit `and` are lowered into core constructs. The implemented syntax and design choices are described in [docs/language-spec.md](docs/language-spec.md).
 
 Run a source file from the repository root:
 
@@ -15,6 +15,10 @@ python -m nitlang examples/07_inheritance.nit
 python -m nitlang examples/08_exceptions.nit
 python -m nitlang examples/09_vm.nit
 python -m nitlang examples/10_vm_trace.nit
+python -m nitlang examples/11_match.nit
+python -m nitlang examples/12_integration.nit
+python -m nitlang examples/13_pdf_examples.nit
+python -m nitlang examples/14_vm_integration.nit --vm
 ```
 
 Run the supported subset on the VM, or list bytecode without executing it:
@@ -50,3 +54,10 @@ actual outputs, test results, commits, and limitations at that stage.
 
 The Persian [Phase 05 report](docs/phase-05-report.fa.md) records the VM subset,
 actual bytecode, PC/stack trace, backend comparisons, tests, and commits.
+
+Phase 06 adds Pattern Matching as the single selected advanced extension. No
+explicit team size is recorded, so the project is **assumed individual**; lazy
+evaluation is not implemented. See the [Phase 06 report](docs/phase-06-report.fa.md)
+and [requirements checklist](docs/requirements-checklist.md). The checklist
+distinguishes verified runtime features from pending formal semantics, Hoare
+logic, and final-delivery requirements; the full PDF project is not declared done.

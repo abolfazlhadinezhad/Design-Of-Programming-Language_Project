@@ -20,7 +20,7 @@ Listing a program containing division by zero is allowed when it is otherwise
 well typed: listing mode does not execute the division.
 
 The compiler rejects functions, calls, recursion, lambdas, closures, lists/map,
-references, objects/classes, and exceptions with **Unsupported Feature**.
+references, objects/classes, exceptions, and match expressions with **Unsupported Feature**.
 It checks every statement/branch for support and never silently falls back.
 The shared front-end diagnoses syntax/type errors before compilation.
 

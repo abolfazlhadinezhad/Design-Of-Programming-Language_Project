@@ -1,6 +1,6 @@
-# NITLang language specification — Phases 01–05
+# NITLang language specification — Phases 01–06
 
-This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 05 adds a compiler and bytecode VM for the required subset as a second backend. Advanced extensions and later-phase formal semantics are not implemented here.
+This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 05 added the required bytecode VM subset; Phase 06 adds literal Pattern Matching as the selected advanced extension and integration coverage. Formal semantics and Hoare-logic documentation remain pending, as recorded in the requirements checklist.
 
 ## Running programs
 
@@ -17,6 +17,10 @@ python -m nitlang examples/07_inheritance.nit
 python -m nitlang examples/08_exceptions.nit
 python -m nitlang examples/09_vm.nit --vm
 python -m nitlang examples/10_vm_trace.nit --bytecode
+python -m nitlang examples/11_match.nit
+python -m nitlang examples/12_integration.nit
+python -m nitlang examples/13_pdf_examples.nit
+python -m nitlang examples/14_vm_integration.nit --vm
 python -m unittest -v
 ```
 
@@ -32,7 +36,7 @@ integer division toward zero, boolean print formatting, range scope, and evaluat
 order match the interpreter within this subset.
 
 Functions/calls, recursion, lambdas, closures, lists/map, references, classes,
-objects, and exceptions are outside the VM subset. A well-typed program containing
+objects, exceptions, and match expressions are outside the VM subset. A well-typed program containing
 such nodes is rejected by the compiler with **Unsupported Feature**, including
 unsupported code in unreachable branches. No source statements run before the
 whole compilation succeeds, and the VM never falls back to the interpreter.
@@ -300,6 +304,56 @@ print(map(lambda (x:int) -> x + 1, []))
 
 `map` requires a one-parameter function and a list whose elements match that parameter type. It returns a new list in input order; on an empty list it returns `[]` without calling the function. This phase provides list construction, printing, and `map`; it does not add indexing, mutation, comprehensions, `filter`, `reduce`, or sorting.
 
+## Pattern Matching extension
+
+```nit
+let x = 2
+let result = match x {
+    1 -> "one"
+    2 -> "two"
+    _ -> "other"
+}
+print(result)
+```
+
+This prints `two`. `match` is an expression and can occur in initializers,
+assignments, returns, function arguments, lambda bodies, or larger expressions.
+It evaluates its subject exactly once, tries patterns in source order, and
+evaluates only the first matching arm's expression. Duplicate literal patterns
+are allowed; the first one wins. A branch does not create pattern bindings.
+
+The subject must be `int`, `bool`, or `string`. Patterns are literals of exactly
+the subject's type or the wildcard `_`. Bool and int patterns are distinct.
+Integer patterns may have a leading minus (`-12`); negative subject expressions
+still use the existing arithmetic syntax, such as `0 - 12`. String literals use
+the normal escapes. There are no variable, destructuring, nested, guarded, or ADT
+patterns. A match expression can itself appear inside an arm expression.
+
+Arms are separated by newlines, with optional blank lines. Each arm has the form
+`pattern -> expression`; the expression may start on the following line. There
+must be **exactly one wildcard arm, placed last**, even if all boolean values
+are otherwise listed. This simple rule guarantees exhaustiveness without a
+general coverage analysis. `_` is recognized as a wildcard only in the pattern
+position; outside that position it remains an ordinary identifier.
+
+Before execution, the checker validates all patterns and every arm, including
+duplicate/unreachable literal arms. Every result must be a value, and result
+types must be compatible through the existing structural join: matching primitive
+types, compatible lists, a shared object ancestor, or matching function/reference
+types. `void` arm results are rejected. No code runs to infer these types.
+
+`Match` and `MatchArm` are explicit AST nodes. Match remains a core language
+feature rather than a desugared library function. The existing Desugarer visits
+the subject and every arm expression, so `and` and other nested expressions are
+processed normally. The interpreter directly implements ordered, type-exact
+matching and has a controlled fallback error for an unexhaustive AST if the
+checker is bypassed. VM/listing modes report **Unsupported Feature** for Match.
+
+No explicit team size was found in project metadata. Phase 06 therefore assumes
+an individual project and selects only this extension. Limited lazy evaluation
+is not implemented; calls remain eager/call-by-value. If a two-person group is
+later confirmed, the second-extension requirement must be addressed separately.
+
 Homogeneity is checked recursively. For example, `[[[]], [[1]]]` has type
 `list[list[list[int]]]`; empty nested lists do not erase known element types.
 Lists can contain function values with matching signatures. `map` is a reserved
@@ -460,8 +514,8 @@ existing bindings. A named function captures its own binding after registration,
 which permits annotated self-recursion. Declarations are checked in source order;
 forward references and mutually recursive declarations are not supported.
 
-Phase 05 adds only the required bytecode subset; advanced extensions and later
-formal-semantics work remain outside this implementation. The explicit
+Phase 05 added only the required bytecode subset. Phase 06 adds Pattern Matching;
+formal-semantics and Hoare-logic work are still pending. The explicit
 Phase 04 request included exceptions along with OOP. No metaclasses, access
 modifiers, interfaces, abstract classes, multiple inheritance, or extra object
 features are implemented. Function type inference is structural, not Hindley–Milner;
@@ -483,3 +537,8 @@ tests, commits, and remaining limitations.
 
 The [Persian Phase 05 report](phase-05-report.fa.md) records the actual VM runs,
 bytecode, trace, backend comparisons, tests, and commits.
+
+The [requirements checklist](requirements-checklist.md) maps PDF requirements
+to code, test IDs, executable samples, status, and limitations. The
+[Persian Phase 06 report](phase-06-report.fa.md) records the individual-project
+assumption, extension design, integration results, and remaining requirements.
