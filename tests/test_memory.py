@@ -1,10 +1,18 @@
 import unittest
 
 from nitlang.environment import Environment
-from nitlang.memory import Cell
+from nitlang.memory import Cell, Reference
 
 
 class MemoryTests(unittest.TestCase):
+    def test_reference_value_points_to_an_existing_location(self):
+        cell = Cell(10)
+        first, second = Reference(cell), Reference(cell)
+        self.assertIs(first.target, second.target)
+        first.target.value = 20
+        self.assertEqual(cell.value, 20)
+        self.assertEqual(second.target.value, 20)
+
     def test_variable_name_location_and_value_are_distinct(self):
         scope = Environment()
         scope.define('a', 10)

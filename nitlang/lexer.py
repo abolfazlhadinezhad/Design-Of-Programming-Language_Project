@@ -16,6 +16,7 @@ class Token:
 
 KEYWORDS = {
     "let": "LET",
+    "ref": "REF",
     "func": "FUNC",
     "return": "RETURN",
     "lambda": "LAMBDA",
@@ -90,6 +91,8 @@ class Lexer:
             self._string()
         elif char.isalpha() or char == "_":
             self._identifier()
+        elif char == ":" and self._match("="):
+            self._add("COLON_EQUAL")
         elif char == "-" and self._match(">"):
             self._add("ARROW")
         elif char in SINGLE_CHAR_TOKENS:

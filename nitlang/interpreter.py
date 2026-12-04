@@ -5,10 +5,11 @@ from dataclasses import dataclass
 
 from .environment import Environment
 from .errors import RuntimeError
+from .memory import Reference
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement,
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
-    Print, Return, Statement, Variable, While,
+    Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign,
 )
 
 
@@ -55,6 +56,11 @@ class Interpreter:
             scope.define(statement.name, function)
             # Include the function's own binding so recursive calls can find it.
             function.closure = scope.capture()
+        elif isinstance(statement, ReferenceAssign):
+            target = self._evaluate(statement.target, scope)
+            if not isinstance(target, Reference):
+                raise RuntimeError("':=' requires a reference target", statement.line, statement.column)
+            target.target.value = self._evaluate(statement.value, scope)
         elif isinstance(statement, Return):
             value = None if statement.value is None else self._evaluate(statement.value, scope)
             raise _ReturnSignal(value)
@@ -79,6 +85,13 @@ class Interpreter:
             self._execute(statement, scope)
 
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
+        if isinstance(expression, MakeReference):
+            if not isinstance(expression.target, Variable):
+                raise RuntimeError("ref requires a variable", expression.line, expression.column)
+            binding = scope.find(expression.target.name)
+            if binding is None:
+                raise RuntimeError(f"undefined variable '{expression.target.name}'", expression.line, expression.column)
+            return Reference(binding.values[expression.target.name])
         if isinstance(expression, Literal):
             return expression.value
         if isinstance(expression, Variable):
@@ -155,6 +168,8 @@ class Interpreter:
 
     @staticmethod
     def _format(value: object) -> str:
+        if isinstance(value, Reference):
+            return "<reference>"
         if type(value) is bool:
             return "true" if value else "false"
         if isinstance(value, list):

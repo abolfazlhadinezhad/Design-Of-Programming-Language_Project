@@ -5,7 +5,7 @@ from .lexer import Token
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
-    TypeAnnotation, Variable, While,
+    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign,
 )
 
 
@@ -46,6 +46,9 @@ class Parser:
             return Assign(name.lexeme, self._expression(), name.line, name.column)
         token = self._peek()
         expression = self._expression()
+        if self._match("COLON_EQUAL"):
+            self._skip_newlines()
+            return ReferenceAssign(expression, self._expression(), token.line, token.column)
         if isinstance(expression, Call):
             return ExpressionStatement(expression, token.line, token.column)
         self._error(token, "only function calls may be used as expression statements")
@@ -96,6 +99,11 @@ class Parser:
         return None
 
     def _type_annotation(self) -> TypeAnnotation:
+        if self._match("REF"):
+            self._consume("LEFT_BRACKET", "expected '[' after reference type")
+            element = self._type_annotation()
+            self._consume("RIGHT_BRACKET", "expected ']' after reference target type")
+            return TypeAnnotation("ref", [], element=element)
         if self._match("TYPE"):
             return TypeAnnotation(self._previous().lexeme, [])
         if self._match("LIST"):
@@ -190,13 +198,19 @@ class Parser:
         return expression
 
     def _factor(self):
-        expression = self._primary()
+        expression = self._unary()
         while self._match("STAR", "SLASH"):
             operator = self._previous()
             self._skip_newlines()
-            right = self._primary()
+            right = self._unary()
             expression = Binary(expression, operator.lexeme, right, operator.line, operator.column)
         return expression
+
+    def _unary(self):
+        if self._match("REF"):
+            token = self._previous()
+            return MakeReference(self._unary(), token.line, token.column)
+        return self._primary()
 
     def _primary(self):
         if self._match("INTEGER", "STRING", "BOOLEAN"):

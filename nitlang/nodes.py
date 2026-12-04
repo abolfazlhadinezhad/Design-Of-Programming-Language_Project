@@ -67,7 +67,14 @@ class ListLiteral:
     column: int
 
 
-Expression = Literal | Variable | Binary | Lambda | Call | ListLiteral
+@dataclass
+class MakeReference:
+    target: Expression
+    line: int
+    column: int
+
+
+Expression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference
 
 
 @dataclass
@@ -82,6 +89,14 @@ class Let:
 @dataclass
 class Assign:
     name: str
+    value: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class ReferenceAssign:
+    target: Expression
     value: Expression
     line: int
     column: int
@@ -142,4 +157,4 @@ class While:
     column: int
 
 
-Statement = Let | Assign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While
+Statement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While

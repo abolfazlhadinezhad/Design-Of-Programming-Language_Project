@@ -8,7 +8,7 @@ from .errors import TypeError
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
-    TypeAnnotation, Variable, While,
+    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign,
 )
 
 
@@ -23,7 +23,12 @@ class ListType:
     element: "ValueType"
 
 
-ValueType = str | FunctionType | ListType
+@dataclass(frozen=True)
+class ReferenceType:
+    element: "ValueType"
+
+
+ValueType = str | FunctionType | ListType | ReferenceType
 VOID = "void"
 NEVER = "never"
 MAP_BUILTIN = "map-builtin"
@@ -72,6 +77,15 @@ class TypeChecker:
                     )
             elif isinstance(statement, FunctionDeclaration):
                 self._check_function(statement, scope)
+            elif isinstance(statement, ReferenceAssign):
+                target = self._expression_type(statement.target, scope)
+                if not isinstance(target, ReferenceType):
+                    self._error(statement.line, statement.column, "':=' requires a reference target")
+                actual = self._expression_type(statement.value, scope)
+                self._require_value(actual, statement.line, statement.column, "reference assignment")
+                if not self._assignable(target.element, actual):
+                    self._error(statement.line, statement.column,
+                                f"reference expects {self._show(target.element)} but received {self._show(actual)}")
             elif isinstance(statement, Return):
                 if returns is None:
                     self._error(statement.line, statement.column, "return is only valid inside a function")
@@ -140,6 +154,12 @@ class TypeChecker:
         self._check_statements(block.statements, Environment(parent), returns)
 
     def _expression_type(self, expression: Expression, scope: Environment) -> ValueType:
+        if isinstance(expression, MakeReference):
+            if not isinstance(expression.target, Variable):
+                self._error(expression.line, expression.column, "ref requires a variable, not a temporary value")
+            target = self._expression_type(expression.target, scope)
+            self._require_value(target, expression.line, expression.column, "reference target")
+            return ReferenceType(target)
         if isinstance(expression, Literal):
             if type(expression.value) is bool:
                 return "bool"
@@ -236,6 +256,8 @@ class TypeChecker:
         return callee_type.result
 
     def _annotation_type(self, annotation: TypeAnnotation, allow_void: bool = False) -> ValueType:
+        if annotation.name == "ref" and annotation.element is not None:
+            return ReferenceType(self._annotation_type(annotation.element))
         if annotation.name in PRIMITIVES or (allow_void and annotation.name == VOID):
             if annotation.parameters or annotation.element is not None or annotation.result is not None:
                 self._error(1, 1, "malformed primitive type annotation")
@@ -296,6 +318,8 @@ class TypeChecker:
 
     @staticmethod
     def _show(value_type: ValueType) -> str:
+        if isinstance(value_type, ReferenceType):
+            return f"ref[{TypeChecker._show(value_type.element)}]"
         if isinstance(value_type, ListType):
             return f"list[{TypeChecker._show(value_type.element)}]"
         if isinstance(value_type, FunctionType):
