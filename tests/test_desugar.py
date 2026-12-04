@@ -31,6 +31,10 @@ class ForDesugaringTests(unittest.TestCase):
         self.assertEqual(execute('for i in range(2, 2) { print(i) }\n'
                                  'for j in range(5, 0) { print(j) }'), [])
 
+    def test_negative_bounds_and_multiline_syntax(self):
+        self.assertEqual(execute('for i in range(\n0 - 2,\n1\n)\n{ print(i) }'),
+                         ['-2', '-1', '0'])
+
     def test_bounds_evaluated_once_in_order_even_for_empty_range(self):
         self.assertEqual(execute(
             'func bound(label:string, n:int):int = { print(label)\nreturn n }\n'

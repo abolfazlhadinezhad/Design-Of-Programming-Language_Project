@@ -74,6 +74,21 @@ class ReferenceTests(unittest.TestCase):
             'rf := lambda (x:int) -> x * 2\nprint(f(3))'
         ), ['[1, 2]', '6'])
 
+    def test_mutation_evaluates_target_before_value_and_retains_selected_location(self):
+        self.assertEqual(execute(
+            'let a = 1\nlet b = 2\nlet r = ref a\n'
+            'func target():ref[int] = { print("target")\nreturn r }\n'
+            'func value():int = { print("value")\nr = ref b\nreturn 20 }\n'
+            'target() := value()\nprint(a)\nprint(b)\nr := 30\nprint(b)'
+        ), ['target', 'value', '20', '2', '30'])
+
+    def test_reference_mutation_composes_with_map_and_closures(self):
+        self.assertEqual(execute(
+            'let total = 0\nlet r = ref total\n'
+            'func add(x:int):int = { r := total + x\nreturn total }\n'
+            'print(map(add, [1, 2, 3]))\nprint(total)'
+        ), ['[1, 3, 6]', '6'])
+
     def test_invalid_references_and_mutations_are_type_errors(self):
         cases = [
             'let r = ref 10', 'let r = ref missing', 'let a = 1\nlet r = ref (a + 1)',

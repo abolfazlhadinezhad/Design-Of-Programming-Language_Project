@@ -5,6 +5,16 @@ from nitlang.lexer import Lexer
 
 
 class LexerTests(unittest.TestCase):
+    def test_scans_phase_three_keywords_and_distinguishes_mutation(self):
+        tokens = Lexer('ref : := for in range and').scan_tokens()
+        self.assertEqual([token.kind for token in tokens],
+                         ['REF', 'COLON', 'COLON_EQUAL', 'FOR', 'IN', 'RANGE', 'AND', 'EOF'])
+        self.assertEqual((tokens[2].line, tokens[2].column), (1, 7))
+
+    def test_generated_name_prefix_is_not_legal_source_syntax(self):
+        with self.assertRaises(SyntaxError):
+            Lexer('let $for_index_0 = 1').scan_tokens()
+
     def test_scans_literals_keywords_and_punctuation(self):
         tokens = Lexer('let n:int = 12\nprint(true)\n"hi\\nthere"').scan_tokens()
         self.assertEqual(

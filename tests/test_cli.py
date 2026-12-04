@@ -9,6 +9,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CLITests(unittest.TestCase):
+    def test_runs_phase_three_reference_and_desugaring_examples(self):
+        cases = {
+            'examples/04_references.nit': '20\n30\n40\n30\n99\n',
+            'examples/05_desugaring.nit': '0\n1\n2\n3\n4\nfalse\ntrue\n9\n',
+        }
+        for path, output in cases.items():
+            with self.subTest(path=path):
+                result = subprocess.run([sys.executable, '-m', 'nitlang', path], cwd=ROOT,
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, output)
+                self.assertEqual(result.stderr, '')
+
+    def test_phase_three_type_errors_prevent_all_output(self):
+        cases = [
+            'let a = 1\nlet r = ref a\nr := true',
+            'print(false and 1)',
+            'for i in range(0, "bad") { print(i) }',
+            'for i in range(0, 0) { print(false and missing) }',
+        ]
+        for source in cases:
+            with self.subTest(source=source):
+                result = self.run_source('print("must not execute")\n' + source)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('Type Error', result.stderr)
+                self.assertNotIn('Traceback', result.stderr)
+
+    def test_short_circuit_is_applied_by_the_cli_pipeline(self):
+        result = self.run_source('print(false and (10 / 0 == 1))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'false\n')
+        self.assertEqual(result.stderr, '')
+
+    def test_reference_errors_report_original_source_location(self):
+        result = self.run_source('let a = 1\nlet r = ref a\nr := "wrong"')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Type Error at 3:1:', result.stderr)
+
     def run_source(self, source):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "program.nit"
