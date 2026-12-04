@@ -26,3 +26,7 @@ class TypeError(NITLangError):
 
 class RuntimeError(NITLangError):
     kind = "Runtime Error"
+
+
+class UnsupportedFeature(NITLangError):
+    kind = "Unsupported Feature"
