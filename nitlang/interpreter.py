@@ -1,10 +1,27 @@
 """Tree-walk interpreter for type-checked Phase 01 NITLang programs."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from .environment import Environment
 from .errors import RuntimeError
-from .nodes import Assign, Binary, Block, Expression, If, Let, Literal, Print, Statement, Variable, While
+from .nodes import (
+    Assign, Binary, Block, Call, Expression, ExpressionStatement,
+    FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
+    Print, Return, Statement, Variable, While,
+)
+
+
+@dataclass
+class FunctionValue:
+    parameters: list[Parameter]
+    body: Block | Expression
+    closure: Environment
+
+
+class _ReturnSignal(Exception):
+    def __init__(self, value: object):
+        self.value = value
 
 
 class Interpreter:
@@ -23,6 +40,13 @@ class Interpreter:
             value = self._evaluate(statement.value, scope)
             if not scope.assign(statement.name, value):
                 raise RuntimeError(f"undefined variable '{statement.name}'", statement.line, statement.column)
+        elif isinstance(statement, FunctionDeclaration):
+            scope.define(statement.name, FunctionValue(statement.parameters, statement.body, scope))
+        elif isinstance(statement, Return):
+            value = None if statement.value is None else self._evaluate(statement.value, scope)
+            raise _ReturnSignal(value)
+        elif isinstance(statement, ExpressionStatement):
+            self._evaluate(statement.expression, scope)
         elif isinstance(statement, Print):
             self.output(self._format(self._evaluate(statement.value, scope)))
         elif isinstance(statement, Block):
@@ -41,7 +65,7 @@ class Interpreter:
         for statement in block.statements:
             self._execute(statement, scope)
 
-    def _evaluate(self, expression: Expression, scope: Environment) -> int | bool | str:
+    def _evaluate(self, expression: Expression, scope: Environment) -> object:
         if isinstance(expression, Literal):
             return expression.value
         if isinstance(expression, Variable):
@@ -49,6 +73,12 @@ class Interpreter:
             if binding is None:
                 raise RuntimeError(f"undefined variable '{expression.name}'", expression.line, expression.column)
             return binding.values[expression.name]
+        if isinstance(expression, Lambda):
+            return FunctionValue(expression.parameters, expression.body, scope)
+        if isinstance(expression, Call):
+            callee = self._evaluate(expression.callee, scope)
+            arguments = [self._evaluate(argument, scope) for argument in expression.arguments]
+            return self._call(callee, arguments, expression.line, expression.column)
 
         left = self._evaluate(expression.left, scope)
         right = self._evaluate(expression.right, scope)
@@ -78,8 +108,35 @@ class Interpreter:
             return left >= right
         raise RuntimeError(f"unsupported operator '{operator}'", expression.line, expression.column)
 
+    def _call(self, callee: object, arguments: list[object], line: int, column: int) -> object:
+        if not isinstance(callee, FunctionValue):
+            raise RuntimeError("attempted to call a non-function value", line, column)
+        if len(arguments) != len(callee.parameters):
+            raise RuntimeError(
+                f"function expects {len(callee.parameters)} arguments but received {len(arguments)}",
+                line,
+                column,
+            )
+        local = Environment(callee.closure)
+        for parameter, value in zip(callee.parameters, arguments):
+            local.define(parameter.name, value)
+        if isinstance(callee.body, Block):
+            try:
+                for statement in callee.body.statements:
+                    self._execute(statement, local)
+            except _ReturnSignal as returned:
+                return returned.value
+            return None
+        return self._evaluate(callee.body, local)
+
     @staticmethod
-    def _format(value: int | bool | str) -> str:
+    def _format(value: object) -> str:
         if type(value) is bool:
             return "true" if value else "false"
+        if isinstance(value, list):
+            return "[" + ", ".join(Interpreter._format(item) for item in value) + "]"
+        if isinstance(value, FunctionValue):
+            return "<function>"
+        if value is None:
+            return "()"
         return str(value)
