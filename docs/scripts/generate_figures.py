@@ -57,7 +57,8 @@ def main():
         box(560, 40, 365, 125, 'Returned FunctionValue', 'body: x + y'),
         arrow((560, 105), (425, 105)), text(490, 82, 'closure', 18),
         box(560, 235, 365, 110, 'Call-local environment', 'y -> fresh Cell = 3'),
-        arrow((745, 235), (745, 165)), text(480, 385, 'Call parent is the captured environment; result = 8')], 415)
+        arrow((560, 290), (230, 290), (230, 165)), text(365, 270, 'parent', 18),
+        text(480, 385, 'Call parent is the captured environment; result = 8')], 415)
     save('04_memory.svg', 'Variables, locations, reference values and mutation', [
         box(30, 40, 200, 70, 'variable a'), box(350, 35, 535, 90, 'Cell A: int value = 20', '(was 10 before b := 20)'),
         arrow((230, 75), (350, 75)), box(30, 230, 200, 70, 'variable b'),
