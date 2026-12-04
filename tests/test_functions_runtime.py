@@ -169,6 +169,21 @@ class FunctionRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "maximum call depth exceeded"):
             execute('func forever():int = { return forever() }\nforever()')
 
+    def test_first_class_call_targets_and_callee_evaluation_order(self):
+        self.assertEqual(execute(
+            'func mark(text:string):int = { print(text)\nreturn 2 }\n'
+            'func build() = { print("callee")\nreturn lambda (x:int) -> x + 1 }\n'
+            '(build())(mark("argument"))\n'
+            'print((lambda (x:int) -> x * 2)(5))'
+        ), ['callee', 'argument', '10'])
+
+    def test_named_functions_can_be_stored_returned_and_passed(self):
+        self.assertEqual(execute(
+            'func inc(x:int):int = { return x + 1 }\n'
+            'func identity(f:fn(int)->int):fn(int)->int = { return f }\n'
+            'let alias = inc\nlet returned = identity(alias)\nprint(returned(3))'
+        ), ['4'])
+
 
 if __name__ == "__main__":
     unittest.main()

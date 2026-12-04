@@ -44,11 +44,11 @@ class Parser:
             self._advance()  # '='
             self._skip_newlines()
             return Assign(name.lexeme, self._expression(), name.line, name.column)
-        if self._check_call_statement():
-            token = self._peek()
-            expression = self._expression()
+        token = self._peek()
+        expression = self._expression()
+        if isinstance(expression, Call):
             return ExpressionStatement(expression, token.line, token.column)
-        self._error(self._peek(), "expected a declaration, assignment, function call, return, print, if, while, or block")
+        self._error(token, "only function calls may be used as expression statements")
 
     def _let(self, keyword: Token) -> Let:
         name = self._consume("IDENTIFIER", "expected a variable name after 'let'")
@@ -251,11 +251,6 @@ class Parser:
                 self._skip_newlines()
         self._consume("RIGHT_BRACKET", "expected ']' after list elements")
         return ListLiteral(elements, opening.line, opening.column)
-
-    def _check_call_statement(self) -> bool:
-        if not self._check("IDENTIFIER") and not self._check("MAP"):
-            return False
-        return self._check_next("LEFT_PAREN")
 
     def _skip_newlines(self) -> None:
         while self._match("NEWLINE"):

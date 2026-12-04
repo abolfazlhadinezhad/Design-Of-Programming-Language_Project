@@ -2,7 +2,7 @@ import unittest
 
 from nitlang.errors import SyntaxError
 from nitlang.lexer import Lexer
-from nitlang.nodes import Binary, Call, FunctionDeclaration, If, Lambda, Let, ListLiteral, Print, Return, While
+from nitlang.nodes import Binary, Call, ExpressionStatement, FunctionDeclaration, If, Lambda, Let, ListLiteral, Print, Return, While
 from nitlang.parser import Parser
 
 
@@ -62,6 +62,18 @@ class ParserTests(unittest.TestCase):
         function = parse("func makeAdder(x:int) = { return lambda (y:int) -> x + y }")[0]
         self.assertIsNone(function.return_annotation)
         self.assertIsInstance(function.body.statements[0].value, Lambda)
+
+    def test_parses_calls_on_parenthesized_function_values(self):
+        for source in ['(lambda (x:int) -> x + 1)(2)', '(build())()', '(f)(1)']:
+            with self.subTest(source=source):
+                statement = parse(source)[0]
+                self.assertIsInstance(statement, ExpressionStatement)
+                self.assertIsInstance(statement.expression, Call)
+
+    def test_rejects_non_call_expression_statements(self):
+        for source in ['1 + 2', 'f(1) + 2', 'lambda (x:int) -> x', '[1, 2]']:
+            with self.subTest(source=source), self.assertRaises(SyntaxError):
+                parse(source)
 
 
 if __name__ == "__main__":
