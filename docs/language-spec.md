@@ -1,6 +1,6 @@
-# NITLang language specification — Phases 01–03
+# NITLang language specification — Phases 01–04
 
-This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Features beyond the explicitly requested Phase 03 scope are not implemented here.
+This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 04 adds the explicitly requested OOP and exception features; bytecode/VM and advanced extensions remain outside this implementation.
 
 ## Running programs
 
@@ -12,6 +12,9 @@ python -m nitlang examples/02_functions.nit
 python -m nitlang examples/03_functional.nit
 python -m nitlang examples/04_references.nit
 python -m nitlang examples/05_desugaring.nit
+python -m nitlang examples/06_objects.nit
+python -m nitlang examples/07_inheritance.nit
+python -m nitlang examples/08_exceptions.nit
 python -m unittest -v
 ```
 
@@ -87,7 +90,7 @@ Parentheses group expressions. Operators have this precedence, from highest to l
 
 | Precedence | Operators |
 | --- | --- |
-| 1 | Function call postfix `(...)` |
+| 1 | Call `(...)` and member access `.` postfix |
 | 2 | Prefix `ref` |
 | 3 | `*`, `/` |
 | 4 | `+`, `-` |
@@ -103,6 +106,9 @@ the right operand is evaluated once only if the left value is true.
 are nevertheless checked statically: `false and 1` is a type error.
 
 `print(value)` prints one value and a line break. Booleans are lowercase. Lists display with brackets and comma-separated values, for example `[2, 4, 6]`.
+
+Object values print as `<ClassName object>`. Equality remains restricted to
+matching primitive types; object identity/equality operators are not added.
 
 ## Range loops
 
@@ -187,7 +193,8 @@ Every call evaluates its callee and then its arguments from left to right before
 unwind loops and nested blocks. A call may stand alone as a statement, including
 a call on a parenthesized function value such as `(lambda (x:int) -> x * 2)(5)`
 or a returned function such as `makeAdder(5)(3)`. Other standalone expressions
-are not statements.
+are not statements. Object construction with `new ClassName(...)` may also stand
+alone because its initializer can have effects.
 
 Recursive functions work when they have an explicit return annotation:
 
@@ -273,6 +280,135 @@ The checker runs before the interpreter and verifies variable assignment, functi
 
 The CLI distinguishes **Syntax Error**, **Type Error**, and **Runtime Error**. Errors include a source line and column where available. An invalid program does not begin execution, so it cannot print output before a later type error is found.
 
+The checker also validates method and constructor arguments, declared fields and
+field writes, nominal object compatibility, inheritance, exact override signatures,
+string-only `throw` payloads, and the local string binding in `catch`. Both try
+and handler bodies are checked even if no exception will be thrown.
+
+## Classes, fields, and methods
+
+```nit
+class Point {
+    let x:int
+    let y:int
+    func init(a:int, b:int) = {
+        this.x = a
+        this.y = b
+    }
+    func move(dx:int, dy:int) = {
+        this.x = this.x + dx
+        this.y = this.y + dy
+    }
+}
+let p = new Point(2, 3)
+p.move(1, 1)
+print(p.x)
+print(p.y)
+```
+
+This prints `3` and `4`. Class declarations are top-level and contain typed
+fields without inline initializers and ordinary `func` methods. Classes must be
+declared before use. Class names have a separate nominal type/construction
+namespace; classes themselves are not first-class language values. Duplicate
+class names or duplicate/conflicting member names are type errors.
+
+`new` evaluates initializer arguments from left to right and creates an object
+with fresh cells for all of its fields. Each field starts with a private
+uninitialized marker. Reading it before assignment raises a controlled Runtime
+Error rather than returning an arbitrary default. Field assignment requires a
+declared field and a compatible value; it cannot replace a method. There is no
+static definite-initialization analysis. `let q = p` copies the object handle,
+so `q` and `p` share object state; separate `new` expressions create independent
+state. Reassigning `q` does not reassign `p`.
+
+Method access produces a bound function value retaining the receiver as `this`
+and the method's lexical definition environment. `this` is available in methods
+and closures defined in them, and is undefined outside that context. Detached
+methods can be stored or passed to `map`; they retain the original receiver.
+Method result annotations are optional and use the existing structural inference.
+All method signatures are registered before bodies are checked; recursive and
+forward method calls need an explicit result annotation when the result has not
+yet been inferred. Constructor `init` has result `void`, whether annotated or
+omitted, and can only be invoked through `new`.
+
+Named class annotations are allowed in variables, fields, parameters, results,
+lists, and references, for example `Point`, `list[Point]`, and `ref[Point]`.
+The existing `ref` syntax still takes a variable, not a field expression.
+
+## Single inheritance and dynamic dispatch
+
+```nit
+class Animal {
+    func speak() = { print("...") }
+}
+class Dog extends Animal {
+    func speak() = { print("Woof") }
+}
+let animal:Animal = new Dog()
+animal.speak()
+```
+
+This prints `Woof`. A class has at most one parent, which must be a different,
+previously declared class. Unknown parents, self-inheritance, and forward/cyclic
+inheritance declarations fail statically; cycles cannot enter the runtime model.
+Inherited fields keep their exact types and cannot be redeclared. Methods cannot
+replace fields, and fields cannot replace methods. An overriding ordinary method
+must preserve its entire parameter and result signature exactly; return covariance
+and parameter variance are not supported.
+
+If a child omits `init`, it inherits the nearest parent's initializer and its
+argument signature. If no ancestor has `init`, `new C()` uses a default zero-argument
+initializer that only allocates fields. A child's own `init` replaces the parent's
+and may have different parameters; parent `init` is not called automatically.
+The child must explicitly initialize any inherited fields it needs through
+`this.field`. There is no `super` syntax. Uninitialized inherited fields retain the
+same controlled-read error as local fields.
+
+A child object can be assigned or passed where an ancestor object is expected,
+including fields, function returns, and list elements; the reverse conversion is
+rejected. List inference can find the nearest shared ancestor of object elements.
+References remain invariant: `ref[Dog]` cannot become `ref[Animal]`, although a
+cell already typed `Animal` can receive a `Dog` through a `ref[Animal]` write.
+Function signatures remain invariant.
+
+Runtime class records copy inherited field names and method entries and replace
+overrides. Each instance points to its actual class record. Member lookup uses
+that actual class's method table, so calls through parent-typed variables and
+calls to overridden methods from inherited method bodies dispatch dynamically.
+Static member access uses the declared type; child-only methods are inaccessible
+through a parent-typed variable.
+
+## String exceptions
+
+```nit
+func riskyOperation() = { throw "invalid value" }
+try {
+    riskyOperation()
+} catch e {
+    print(e)
+}
+```
+
+This prints `invalid value`. `throw` accepts only a `string` payload. It stops
+execution of subsequent statements and unwinds calls/blocks to the nearest active
+`try` handler. `catch e` creates a local string variable in a fresh lexical scope;
+try-block locals are not visible there. A handler can throw again, and an outer
+handler then receives that exception. An uncaught throw becomes a controlled
+Runtime Error with its source position and no Python traceback.
+
+The runtime uses a private `_ThrownSignal`, distinct from `_ReturnSignal`.
+`catch` handles only explicit NITLang throws; it does not intercept `return`,
+division-by-zero errors, uninitialized-field errors, or internal Python exceptions.
+Memory effects made before a throw are preserved; there is no rollback.
+Constructors and methods propagate throws in the same way as ordinary functions.
+There is no exception hierarchy, `finally`, checked exceptions, or exception object
+type beyond the string payload.
+
+A value-returning function can terminate a path by throwing. Structural return
+analysis considers `return` and `throw` terminating and requires both try and catch
+paths to terminate when that construct proves total exit. Inference for a function
+with no value returns, even a throw-only function, remains `void` unless annotated.
+
 Recursion uses the Python host stack. Exceeding its available depth produces a
 controlled **Runtime Error** (`maximum call depth exceeded`) without a Python
 traceback. There is no tail-call optimization or fixed portable recursion depth.
@@ -288,17 +424,22 @@ existing bindings. A named function captures its own binding after registration,
 which permits annotated self-recursion. Declarations are checked in source order;
 forward references and mutually recursive declarations are not supported.
 
-Phases 01–03 do not implement classes, exceptions in the source language,
-bytecode/VM, or advanced extensions. The explicitly requested Phase 03 scope
-adds memory, references, and exactly two sugars; it does not select an advanced
-extension from the larger roadmap. Function type inference is structural,
-not Hindley–Milner; recursive functions need explicit return annotations.
+Phases 01–04 do not implement bytecode/VM or advanced extensions. The explicit
+Phase 04 request includes exceptions along with OOP. No metaclasses, access
+modifiers, interfaces, abstract classes, multiple inheritance, or extra object
+features are implemented. Function type inference is structural, not Hindley–Milner;
+recursive functions need explicit return annotations.
 
 Return-path analysis is deliberately conservative: a loop alone does not prove
 that a value-returning function must return, even if its condition is `true`.
-Function type signatures must match structurally; there is no general subtype
-or polymorphic type inference. See [the Persian completion report](phase-02-report.fa.md)
+Function type signatures must match structurally; subtyping is nominal for
+object classes only, without general variance or polymorphic type inference.
+See [the Persian completion report](phase-02-report.fa.md)
 for the executed checks and actual outputs.
 
 The [Persian Phase 03 report](phase-03-report.fa.md) records memory and
 desugaring tests, actual sample outputs, implementation files, and commits.
+
+The [Persian Phase 04 report](phase-04-report.fa.md) lists all current interpreter
+features, the page 9 type-checking requirements, PDF examples, actual outputs,
+tests, commits, and remaining limitations.

@@ -1,6 +1,6 @@
 # NITLang
 
-NITLang is a small educational language implemented in Python 3.11+ using only the standard library. Phases 01–03 provide a lexer, recursive-descent parser, surface-to-core desugaring, a static type checker, and a tree-walk interpreter with variables, control flow, functions, recursion, lambdas, lexical closures, lists, `map`, memory cells, and typed references. Range `for` loops and short-circuit `and` are lowered into core constructs. The implemented syntax and design choices are described in [docs/language-spec.md](docs/language-spec.md).
+NITLang is a small educational language implemented in Python 3.11+ using only the standard library. Phases 01–04 provide a lexer, recursive-descent parser, surface-to-core desugaring, a static type checker, and a tree-walk interpreter with variables, control flow, functions, recursion, lambdas, lexical closures, lists, `map`, memory cells, typed references, classes, single inheritance, dynamic method dispatch, and string exceptions. Range `for` loops and short-circuit `and` are lowered into core constructs. The implemented syntax and design choices are described in [docs/language-spec.md](docs/language-spec.md).
 
 Run a source file from the repository root:
 
@@ -10,6 +10,9 @@ python -m nitlang examples/02_functions.nit
 python -m nitlang examples/03_functional.nit
 python -m nitlang examples/04_references.nit
 python -m nitlang examples/05_desugaring.nit
+python -m nitlang examples/06_objects.nit
+python -m nitlang examples/07_inheritance.nit
+python -m nitlang examples/08_exceptions.nit
 ```
 
 Run the test suite:
@@ -27,3 +30,7 @@ environment and closure behavior, commits, and remaining limitations.
 The Persian [Phase 03 report](docs/phase-03-report.fa.md) explains memory
 locations, references, loop scope, both surface-to-core transformations, actual
 sample outputs, tests, commits, and the scope of this phase.
+
+The Persian [Phase 04 report](docs/phase-04-report.fa.md) records the interpreter
+feature matrix, object and exception models, static checks, PDF examples,
+actual outputs, test results, commits, and limitations. There is no VM yet.
