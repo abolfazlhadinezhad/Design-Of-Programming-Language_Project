@@ -9,7 +9,7 @@ from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
-    ClassDeclaration, FieldAssign, Member, NewObject,
+    ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
     Throw, TryCatch,
 )
 
@@ -215,7 +215,7 @@ class TypeChecker:
             if member.name in own_names:
                 self._error(member.line, member.column, f"duplicate member '{member.name}'")
             own_names.add(member.name)
-            if member in declaration.fields:
+            if isinstance(member, FieldDeclaration):
                 if member.name in info.fields or member.name in info.methods:
                     self._error(member.line, member.column, "fields cannot redefine inherited members")
                 info.fields[member.name] = self._annotation_type(member.annotation)

@@ -9,6 +9,48 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CLITests(unittest.TestCase):
+    def test_runs_phase_four_pdf_examples(self):
+        cases = {'examples/06_objects.nit': '3\n4\n',
+                 'examples/07_inheritance.nit': 'Woof\n',
+                 'examples/08_exceptions.nit': 'invalid value\n'}
+        for path, output in cases.items():
+            with self.subTest(path=path):
+                result = subprocess.run([sys.executable, '-m', 'nitlang', path], cwd=ROOT,
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, output)
+                self.assertEqual(result.stderr, '')
+
+    def test_phase_four_static_errors_prevent_all_output(self):
+        cases = [
+            'let x:int = "hello"',
+            'class A { let n:int }\nlet a = new A()\na.n = true',
+            'class A { func f(x:int) = {} }\nlet a = new A()\na.f("wrong")',
+            'class A { func init(x:int) = {} }\nlet a = new A()',
+            'class A {}\nclass B {}\nlet a:A = new B()',
+            'class A { func f():int = { return 1 } }\n'
+            'class B extends A { func f():bool = { return true } }',
+            'class A extends B {}\nclass B extends A {}',
+            'try { print("inside") } catch e { throw 1 }',
+        ]
+        for source in cases:
+            with self.subTest(source=source):
+                result = self.run_source('print("start")\n' + source)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('Type Error', result.stderr)
+                self.assertNotIn('Traceback', result.stderr)
+
+    def test_uncaught_exception_and_uninitialized_field_are_controlled(self):
+        for source, message in [('throw "unhandled"', 'uncaught exception: unhandled'),
+                                ('class A { let x:int }\nprint(new A().x)', 'uninitialized')]:
+            with self.subTest(source=source):
+                result = self.run_source(source)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('Runtime Error', result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn('Traceback', result.stderr)
+
     def test_runs_phase_three_reference_and_desugaring_examples(self):
         cases = {
             'examples/04_references.nit': '20\n30\n40\n30\n99\n',

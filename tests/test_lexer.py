@@ -5,6 +5,11 @@ from nitlang.lexer import Lexer
 
 
 class LexerTests(unittest.TestCase):
+    def test_scans_object_and_exception_syntax(self):
+        tokens = Lexer('class extends new this . try catch throw').scan_tokens()
+        self.assertEqual([token.kind for token in tokens],
+                         ['CLASS', 'EXTENDS', 'NEW', 'THIS', 'DOT', 'TRY', 'CATCH', 'THROW', 'EOF'])
+
     def test_scans_phase_three_keywords_and_distinguishes_mutation(self):
         tokens = Lexer('ref : := for in range and').scan_tokens()
         self.assertEqual([token.kind for token in tokens],

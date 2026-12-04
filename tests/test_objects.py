@@ -103,6 +103,32 @@ print(new Calc().twice(8))'''), ['10'])
             'let points:list[Point] = [new Point(1, 2), new Point(3, 4)]\n'
             'print(map(lambda (p:Point) -> p.x, points))'), ['[1, 3]'])
 
+    def test_eager_constructor_arguments_and_method_receiver_order(self):
+        self.assertEqual(execute('''class Calc {
+let n:int
+func init(a:int, b:int) = { this.n = a + b }
+func add(x:int):int = { return this.n + x }
+}
+func mark(label:string, n:int):int = { print(label)
+return n }
+let c = new Calc(mark("first", 2), mark("second", 3))
+func receiver():Calc = { print("receiver")
+return c }
+print(receiver().add(mark("argument", 4)))'''), ['first', 'second', 'receiver', 'argument', '9'])
+
+    def test_methods_use_definition_scope_not_caller_scope(self):
+        self.assertEqual(execute('let x = 10\nclass Reader { func read():int = { return x } }\n'
+                                 'func caller():int = { let x = 99\nreturn new Reader().read() }\n'
+                                 'print(caller())'), ['10'])
+
+    def test_recursive_methods_and_bound_map_callbacks(self):
+        self.assertEqual(execute('''class Math {
+func fact(n:int):int = { if n == 0 then { return 1 } else { return n * this.fact(n - 1) } }
+}
+let m = new Math()
+print(m.fact(5))
+print(map(m.fact, [0, 3, 4]))'''), ['120', '[1, 6, 24]'])
+
     def test_invalid_object_programs_are_static_type_errors(self):
         cases = [
             'let p = new Missing()',

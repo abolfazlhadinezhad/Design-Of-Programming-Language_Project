@@ -81,6 +81,11 @@ try { let r = new Risky() } catch e { print(e) }'''), ['method', 'constructor'])
                                  'print(n)\nreturn n }\ntry { print(map(check, [1, 2, 3])) } catch e { print(e) }'),
                          ['1', 'two'])
 
+    def test_exception_in_argument_prevents_callee_body_execution(self):
+        self.assertEqual(execute('func fail():int = { throw "argument" }\n'
+                                 'func unused(n:int) = { print("must not execute") }\n'
+                                 'try { unused(fail()) } catch e { print(e) }'), ['argument'])
+
     def test_invalid_payload_and_handler_programs_fail_statically(self):
         for source in ['throw 1', 'throw true', 'throw ["x"]',
                        'try {} catch e { e = 1 }', 'try {} catch e { print(1 + e) }',
