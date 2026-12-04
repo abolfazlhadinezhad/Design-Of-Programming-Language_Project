@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش پروژه NITLang</title>
+<style>
+@font-face{font-family:IRANSansX;src:url('{{font_base}}/IRANSansX-Regular.ttf') format('truetype');font-weight:400}
+@font-face{font-family:IRANSansX;src:url('{{font_base}}/IRANSansX-Bold.ttf') format('truetype');font-weight:700}
+@page{size:A4;margin:20mm}
+*{box-sizing:border-box}body{margin:0;color:#183044;background:white;font-family:IRANSansX,sans-serif;direction:rtl;font-size:10.4pt}
+.page{height:256mm;position:relative;break-after:page;padding-bottom:12mm}.page:last-of-type{break-after:auto}
+.content{display:flow-root}h1{font-size:17pt;margin:0 0 6mm;border-bottom:1px solid #b6c6d0;padding-bottom:3mm;color:#163e59}h2{font-size:12pt;margin:4mm 0 2mm}p{line-height:1.9;text-align:right;margin:0 0 3mm}ul{padding-right:6mm;line-height:1.9;margin:2mm 0 4mm}li{margin-bottom:1mm}
+pre,.ltr{direction:ltr;text-align:left;unicode-bidi:embed}pre{font-family:Consolas,'Courier New',monospace;font-size:9pt;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;border:1px solid #d7e0e6;padding:3mm;margin:3mm 0;color:#172a38}code{font-family:Consolas,monospace;direction:ltr;unicode-bidi:isolate;font-size:.94em}bdi{unicode-bidi:isolate}
+table{width:100%;border-collapse:collapse;margin:3mm 0;font-size:9.2pt;line-height:1.65}td,th{border:1px solid #bacbd5;padding:1.6mm 2mm;vertical-align:top}th{background:#eaf0f4;font-weight:700}table.isa{font-family:Arial,sans-serif;font-size:7.8pt;line-height:1.25}table.isa td,table.isa th{padding:1.2mm}
+figure{margin:4mm 0 5mm}svg{width:100%;height:auto;max-height:100mm;direction:ltr}figcaption,.caption{font-size:9pt;text-align:center;line-height:1.8;margin:2mm 0;color:#395567}
+footer{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #c1cfd8;padding-top:2mm;font-size:8.5pt;color:#526e80;display:flex;justify-content:space-between;direction:ltr}footer span{direction:rtl}
+.cover{text-align:center;padding-top:16mm}.cover p{text-align:center}.cover h1{border:0;font-size:20pt;line-height:1.9;margin:15mm 0 10mm}.cover .identity{margin:12mm auto 0;max-width:145mm;border-top:1px solid #bacbd5;padding-top:7mm}.note{background:#edf4f6;border-right:3px solid #2d6d7e;padding:3mm 4mm;font-size:9.4pt;line-height:1.85}.toc{list-style:none;padding:0;margin:0}.toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #ced8df;padding:1.4mm 0;font-size:10.4pt}.toc b{font-weight:400;margin-right:5mm}.small{font-size:9.2pt}.metric{font-size:19pt;font-weight:700;text-align:center;margin:7mm 0;color:#16596d}
+</style></head><body>
+<section class="page" data-title="جلد"><div class="content cover">
+<p style="font-size:17pt;font-weight:700">دانشگاه صنعتی نوشیروانی بابل</p><p style="font-size:13pt">دانشکده مهندسی کامپیوتر</p><p>درس طراحی زبان‌های برنامه‌نویسی</p>
+<h1>طراحی و پیاده‌سازی<br>زبان برنامه‌نویسی آموزشی<br><bdi dir="ltr">NITLang</bdi></h1>
+<p>استاد: دکتر مهیار حسن‌پور</p><div class="identity"><p>نام دانشجو: ................................................</p><p>شماره دانشجویی: .........................................</p><p>مشخصات گروه: ...........................................</p></div>
+<p class="small" style="margin-top:10mm">تاریخ تهیه: {{date}}</p><p class="small">گزارش مبتنی بر کد، تست و اجرای واقعی پروژه</p><p class="small">تعداد اعضا در مخزن تأیید نشده؛ اجرای پروژه با فرض فردی انجام شده است.</p>
+</div></section>
+<section class="page" data-title="فهرست مطالب"><div class="content"><h1>فهرست مطالب</h1>{{toc}}<p class="small" style="margin-top:6mm">نمودارها و جدول‌ها در متن شماره‌گذاری شده‌اند. شواهد اجرای واقعی به‌صورت فایل متنی در پوشهٔ <bdi dir="ltr">docs/figures</bdi> موجود است؛ خروجی متنی به‌عنوان screenshot معرفی نشده است.</p></div></section>
+<section class="page" data-title="معرفی و تصمیم‌های طراحی"><div class="content"><h1>۱. معرفی و تصمیم‌های طراحی</h1>
+<p>NITLang یک زبان آموزشی کوچک برای عملی‌کردن مفاهیم طراحی زبان است. هدف، ساخت ابزار صنعتی یا framework نیست؛ هر تصمیم باید روی کد واقعی، scope، نوع و رفتار اجرا قابل توضیح باشد. پیاده‌سازی با Python و کتابخانهٔ استاندارد، از lexer تا دو backend ادامه یافته است.</p>
+<p>مرجع، تمام صفحات PROJECT.pdf ارائه‌شدهٔ درس است. قابلیت‌های اجرایی سند، یک extension انتخابی، قواعد سادهٔ semantics و دو استدلال Hoare پوشش داده شده‌اند. گزارش از روی نسخهٔ واقعی مخزن نوشته شده و محدودیت‌های طراحی را پنهان نمی‌کند.</p>
+<p>تعداد اعضا صریحاً مشخص نیست؛ مطابق دستور اجرای فاز ششم، پروژه فردی فرض شده و Pattern Matching تنها extension انتخابی است. نام و شمارهٔ دانشجو حدس زده نشده‌اند. اگر پروژه دونفره باشد، extension دوم و سهم واقعی اعضا هنوز لازم خواهد بود.</p>
+<p class="caption">جدول ۱ — تصمیم‌های اصلی طراحی</p><table><tr><th>موضوع</th><th>تصمیم واقعی</th></tr><tr><td>نوع و scope</td><td>Static checking پیش از اجرا؛ lexical scope؛ int، bool، string و نوع‌های ساختاری لازم</td></tr><tr><td>تابع و حافظه</td><td>Eager call-by-value؛ closure دارای محیط تعریف؛ Cell برای location</td></tr><tr><td>اجرا</td><td>Tree-Walk برای زبان کامل انتخاب‌شده؛ VM فقط subset اجباری</td></tr><tr><td>سادگی</td><td>بدون UI، API، database، GC اختصاصی یا theorem prover</td></tr></table>
+<h2>قابلیت بازتولید</h2><p>sourceها، تست‌ها، نمونه‌های NITLang، گزارش‌های فازها، checklist و اسکریپت تولید همین گزارش نگه داشته شده‌اند. خروجی‌های ثبت‌شده از اجرای واقعی تهیه شده‌اند و داخل engine به‌صورت پاسخ آماده ذخیره نشده‌اند.</p>
+</div></section>
+<section class="page" data-title="معماری و مسیر دو backend"><div class="content"><h1>۲. معماری و مسیر دو backend</h1>
+<p>فایل UTF-8 از یک front-end مشترک عبور می‌کند: Lexer، Parser، Surface AST، Desugaring، Core AST و Type Checker. بدون flag، Interpreter درخت بررسی‌شده را اجرا می‌کند. با <code>--vm</code> همان Core به bytecode کامپایل و روی ماشین پشته‌ای اجرا می‌شود.</p>
+<figure>{{figure:01_architecture.svg}}<figcaption>شکل ۱ — مسیر واقعی source تا Interpreter و VM؛ frontend جداگانه‌ای برای VM وجود ندارد.</figcaption></figure>
+<p>حالت <code>--bytecode</code> فقط listing را نمایش می‌دهد و source را اجرا نمی‌کند. Compiler هیچ AST را حین اجرا به Interpreter برنمی‌گرداند. قابلیت خارج از subset، حتی در شاخهٔ اجرا‌نشده، با Unsupported Feature رد می‌شود.</p>
+<p>مرز لایه‌ها ساده است: Token موقعیت source دارد؛ AST ساختار برنامه را نگه می‌دارد؛ checker نوع‌ها را بررسی می‌کند؛ backend فقط پس از موفقیت بررسی آغاز می‌شود. فایل‌های اصلی در راهنمای ارائه معرفی شده‌اند.</p>
+<pre>python -m nitlang examples/09_vm.nit
+python -m nitlang examples/09_vm.nit --vm
+python -m nitlang examples/10_vm_trace.nit --bytecode</pre>
+</div></section>
+<section class="page" data-title="Lexer، Parser و AST"><div class="content"><h1>۳. Lexer، Parser و AST</h1>
+<p>Lexer کاراکترها را به tokenهای دارای نوع، lexeme، مقدار و line/column تبدیل می‌کند. واژه‌های کلیدی مثل let، func، class و match با identifierهای معمولی فرق دارند. رشته‌ها double-quoted هستند؛ escapeهای ساده و newline واقعیِ بین statementها پردازش می‌شوند.</p>
+<p>Parser از recursive descent استفاده می‌کند. call و member access تقدم بالاتر دارند؛ سپس ref، ضرب/تقسیم، جمع/تفریق، مقایسه، برابری و and قرار می‌گیرند. پرانتز ساختار را صریح تغییر می‌دهد. AST از dataclassهای کوچک مثل Literal، Binary، Let و Call ساخته شده است.</p>
+<pre>print(10 + 20 * 3)
+
+Print(
+  Binary(Literal(10), "+",
+    Binary(Literal(20), "*", Literal(3))))</pre>
+<p>نمایش بالا خلاصهٔ ساختار است؛ گره‌های واقعی line/column نیز دارند. همین شکل درخت سبب می‌شود ضرب قبل از جمع اجرا شود؛ evaluator به رشتهٔ ورودی یا یک جدول خروجی آماده وابسته نیست.</p>
+<p>Surface AST گره‌های For و And دارد. بعد از تبدیل، Core از Block، Let، While و ConditionalExpression استفاده می‌کند. Match برخلاف دو sugar، یک قابلیت واقعی Core باقی می‌ماند و checker و interpreter برای آن قواعد مستقل دارند.</p>
+<h2>مرزهای syntax</h2><p>statementها با newline جدا می‌شوند. comment و semicolon، unary minus عمومی، list comprehension و syntaxهای اضافی پیاده نشده‌اند. منفی در expression با <code>0 - n</code> ساخته می‌شود؛ literal pattern منفی در match مجاز است.</p>
+</div></section>
+<section class="page" data-title="Scope و Environment"><div class="content"><h1>۴. Scope و Environment</h1>
+<p>Environment یک جدول نام به Cell و یک والد دارد. find از نزدیک‌ترین محیط شروع می‌کند؛ define یک Cell تازه می‌سازد و assign مقدار Cell نزدیک‌ترین binding را تغییر می‌دهد. بلوک محلی می‌تواند نام بیرونی را shadow کند، ولی تعریف تکراری در همان scope خطاست.</p>
+<figure>{{figure:02_environment.svg}}<figcaption>شکل ۲ — دو نام x به دو Cell مستقل می‌رسند؛ خروج بلوک نام محلی را حذف می‌کند، نه مقدار متغیر بیرونی را.</figcaption></figure>
+<pre>let x = 4
+{
+    let x = 9
+    print(x)
+}
+print(x)</pre>
+<p>این نمونه ۹ و سپس ۴ چاپ می‌کند. در مقابل، assignment به x در بلوکی که x محلی ندارد به Cell بیرونی می‌رسد. این رفتار هم در checker و هم در backendها رعایت می‌شود؛ VM برای آن scope dictionary stack دارد.</p>
+</div></section>
+<section class="page" data-title="Functions و Recursion"><div class="content"><h1>۵. Functions و Recursion</h1>
+<p>تابع پارامترهای type-annotated، بدنهٔ block و annotation اختیاری نتیجه دارد. تابع بدون value return نوع void می‌گیرد. نوع خروجیِ حذف‌شده با روش ساختاری از returnها گرفته می‌شود؛ سیستم Hindley–Milner یا Any عمومی وجود ندارد.</p>
+<pre>func fact(n:int):int = {
+    if n == 0 then {
+        return 1
+    } else {
+        return n * fact(n - 1)
+    }
+}
+print(fact(5))</pre>
+<p>خروجی واقعی fact(5) برابر ۱۲۰ و fact(0) برابر ۱ است. هر call محیط پارامتر مستقل دارد. تابع قبل از capture در scope ثبت می‌شود تا binding خودش برای recursion قابل دسترسی باشد. نتیجهٔ recursive function annotation می‌خواهد.</p>
+<p>ابتدا callee و سپس تمام آرگومان‌ها از چپ به راست ارزیابی می‌شوند. حتی اگر پارامتر استفاده نشود، آرگومان <code>1 / 0</code> در حالت عادی خطا می‌دهد. پارامتر Cell تازه دارد، اما value یک object یا Reference لزوماً کپی عمیق نیست.</p>
+<p>سیگنال داخلی Return بلوک‌ها و شرط‌ها را تا مرز همان call باز می‌کند. checker تعداد/نوع آرگومان، سازگاری نتیجه و مسیرهای لازم return یا throw را پیش از اجرا بررسی می‌کند. recursion بیش از ظرفیت پشته، Runtime Error کنترل‌شده می‌دهد.</p>
+</div></section>
+<section class="page" data-title="Lambda، Closure و List"><div class="content"><h1>۶. Lambda، Closure و List</h1>
+<pre>func makeAdder(x:int) = {
+    return lambda (y:int) -> x + y
+}
+let addFive = makeAdder(5)
+print(addFive(3))</pre>
+<figure>{{figure:03_closure.svg}}<figcaption>شکل ۳ — lambda برگشتی Cellِ x را زنده نگه می‌دارد؛ محیط caller جانشین محیط تعریف نمی‌شود.</figcaption></figure>
+<p>FunctionValue پارامترها، body و closure را نگه می‌دارد. capture نگاشت نام‌های قابل‌مشاهده را کپی می‌کند، اما Cellها مشترک می‌مانند. بنابراین تعریف هم‌نام بعدی binding قدیمی را عوض نمی‌کند، ولی mutation همان Cell دیده می‌شود. دو اجرای makeAdder دو محیط مستقل می‌سازند.</p>
+<p>توابع را می‌توان در متغیر ذخیره، ارسال یا برگرداند. List همگن و map تک‌پارامتری نیز موجودند. map ترتیب را حفظ می‌کند و روی لیست خالی callback را اجرا نمی‌کند. indexing و تغییر عنصر به زبان اضافه نشده است.</p>
+</div></section>
+<section class="page" data-title="مدل حافظه و Reference"><div class="content"><h1>۷. مدل حافظه و Reference</h1>
+<p>Variable نام است؛ Memory Location یک Cell با هویت مستقل؛ Value محتوای فعلی Cell و Reference یک value دارای target به Cell دیگر است. شبیه‌سازی RAM، allocator و GC اختصاصی لازم نیست و ساخته نشده است.</p>
+<figure>{{figure:04_memory.svg}}<figcaption>شکل ۴ — b یک Reference value نگه می‌دارد؛ نوشتن از طریق آن Cell مربوط به a را تغییر می‌دهد.</figcaption></figure>
+<pre>let a = 10
+let b = ref a
+b := 20
+print(a)</pre>
+<p>خروجی ۲۰ است. <code>let copy = a</code> برای مقدار عددی Cell مستقل می‌سازد؛ اما کپی یک Reference همچنان به همان target می‌رسد. <code>b = ref other</code> با <code>b := value</code> فرق دارد.</p>
+<p>نوع <code>ref[T]</code> نسبت به مقصد invariant است. نوشتن باید با نوع target سازگار باشد. ref فقط نام متغیر می‌گیرد و dereference جداگانه نداریم. Cellهای موردنیاز closure/reference پس از خروج scope نیز باقی می‌مانند؛ مدیریت عمر واقعی به Python واگذار شده است.</p>
+</div></section>
+<section class="page" data-title="Desugaring"><div class="content"><h1>۸. Desugaring</h1>
+<p>دو sugar انتخاب‌شده دقیقاً for و and هستند. تبدیل پیش از Type Checker و اجرا رخ می‌دهد و در body تابع، lambda، class، match و handler نیز بازگشتی است. AST اولیه تغییر نمی‌کند.</p>
+<figure>{{figure:05_desugaring.svg}}<figcaption>شکل ۵ — For و And به ساختارهای Core تبدیل می‌شوند؛ اجرای تکراری مستقلی برای آن‌ها در evaluator وجود ندارد.</figcaption></figure>
+<p>range شامل start و فاقد end است؛ دو bound یک بار به‌ترتیب ارزیابی می‌شوند و گام مثبت یک است. نام‌های داخلی با $ ساخته می‌شوند که در identifier source مجاز نیست؛ بنابراین تداخل نام نداریم. i در هر تکرار Cell تازه دارد و تغییر آن پیشروی counter را عوض نمی‌کند.</p>
+<p>And به <code>ConditionalExpression(left, right, false)</code> تبدیل می‌شود. هر دو طرف بررسی نوع می‌شوند اما right فقط وقتی left درست باشد اجرا می‌شود. پس <code>false and (10 / 0 == 1)</code> برابر false است، ولی <code>false and 1</code> Type Error است.</p>
+</div></section>
+<section class="page" data-title="Static Type System"><div class="content"><h1>۹. Static Type System</h1>
+<p>نوع‌ها قبل از هر اجرا بررسی می‌شوند. checker جدول‌های lexical را برای نوع bindingها نگه می‌دارد و از اجرای برنامه برای کشف نوع استفاده نمی‌کند. خطا در یک branch انتخاب‌نشده یا تابع فراخوانی‌نشده نیز می‌تواند کل برنامه را رد کند.</p>
+<p class="caption">جدول ۲ — پوشش واقعی بررسی نوع</p><table><tr><th>دسته</th><th>بررسی</th></tr><tr><td>متغیر و عملگر</td><td>assignment سازگار، int برای arithmetic، شرط bool و مقایسهٔ مجاز</td></tr><tr><td>تابع</td><td>تعداد و نوع آرگومان، نتیجه، void و مسیر return/throw</td></tr><tr><td>List و map</td><td>همگنی ساختاری، list خالی و callback تک‌پارامتری</td></tr><tr><td>Object</td><td>constructor/method arguments، field assignment، child→parent و override دقیق</td></tr><tr><td>Reference</td><td>target معتبر، نوع مقدار نوشته‌شده و منع تبدیل ناسالم reference</td></tr><tr><td>Exception و Match</td><td>payload رشته‌ای، pattern هم‌نوع، wildcard نهایی و نتایج سازگار</td></tr></table>
+<pre>print("start")
+let x:int = "hello"</pre>
+<p>این برنامه Type Error می‌دهد و start چاپ نمی‌شود. CLI همین قاعده را برای هر دو backend رعایت می‌کند؛ Compiler فقط بعد از checker فراخوانی می‌شود.</p>
+<p>لیست خالی نوع داخلی bottom دارد؛ این Any عمومی نیست. نتیجهٔ شاخه‌ها با join ساختاری و، برای objectها، جد مشترک سازگار می‌شود. function و reference variance عمومی ندارند. تحلیل return عمداً محافظه‌کار است؛ یک loop به‌تنهایی تضمین return محسوب نمی‌شود.</p>
+</div></section>
+<section class="page" data-title="Class و Object"><div class="content"><h1>۱۰. Class و Object</h1>
+<pre>class Point {
+    let x:int
+    let y:int
+    func init(a:int, b:int) = {
+        this.x = a
+        this.y = b
+    }
+    func move(dx:int, dy:int) = {
+        this.x = this.x + dx
+        this.y = this.y + dy
+    }
+}
+let p = new Point(2, 3)
+p.move(1, 1)</pre>
+<p>چاپ p.x و p.y به‌ترتیب ۳ و ۴ است. هر new برای تمام فیلدها Cell تازه می‌سازد؛ دو object مستقل‌اند. <code>let q = p</code> handle همان object را کپی می‌کند، پس تغییر field از q در p دیده می‌شود.</p>
+<p>کلاس‌ها top-level هستند و fieldها annotation دارند. field ابتدا marker مقداردهی‌نشده دارد؛ خواندن پیش از assignment Runtime Error کنترل‌شده است، نه مقدار پیش‌فرض تصادفی. init نوع void دارد و فقط با new فراخوانی می‌شود. در نبود init، initializer بدون آرگومان صرفاً fieldها را تخصیص می‌دهد.</p>
+<p>Member access متد را به receiver متصل می‌کند. متد جداشده از object هنوز this اصلی را نگه می‌دارد و closure داخل متد هم می‌تواند this را حفظ کند. کلاس‌ها خودشان value قابل ارسال نیستند؛ متاکلاس یا interface ساخته نشده است.</p>
+</div></section>
+<section class="page" data-title="Inheritance و Dynamic Dispatch"><div class="content"><h1>۱۱. Inheritance و Dynamic Dispatch</h1>
+<pre>class Animal {
+    func speak() = { print("...") }
+}
+class Dog extends Animal {
+    func speak() = { print("Woof") }
+}
+let animal:Animal = new Dog()
+animal.speak()</pre>
+<figure>{{figure:06_dispatch.svg}}<figcaption>شکل ۶ — نوع declared برابر Animal است، ولی جدول کلاس واقعی Dog بدنهٔ speak را انتخاب می‌کند.</figcaption></figure>
+<p>نوع اسمی فرزند در محل انتظار والد پذیرفته می‌شود. override متد معمولی باید تعداد/نوع پارامتر و نوع نتیجه را دقیقاً حفظ کند. field ارث‌رسیده قابل تعریف مجدد نیست. والد باید قبلاً تعریف شده باشد؛ خودوراثتی و چرخهٔ متکی به forward declaration رد می‌شوند.</p>
+<p>اگر فرزند init نداشته باشد آن را ارث می‌برد. init جدید جایگزین والد است و خودکار والد را اجرا نمی‌کند؛ فیلدهای ارث‌رسیده با this.field مقداردهی می‌شوند. super و multiple inheritance نداریم.</p>
+</div></section>
+<section class="page" data-title="Exception Handling"><div class="content"><h1>۱۲. Exception Handling</h1>
+<pre>func riskyOperation() = {
+    throw "invalid value"
+}
+try {
+    riskyOperation()
+} catch e {
+    print(e)
+}</pre>
+<p>خروجی واقعی invalid value است. throw فقط string می‌پذیرد و ادامهٔ مسیر را متوقف می‌کند تا نزدیک‌ترین handler فعال پیدا شود. catch یک scope تازه با binding رشته‌ای دارد؛ localهای try در آن قابل‌دسترسی نیستند.</p>
+<p>سیگنال خصوصی Throw با Return جداست. catch نه return را می‌گیرد و نه خطاهای داخلی Python را. Runtime Errorهای عادی مثل تقسیم بر صفر یا field مقداردهی‌نشده نیز با throw صریح یکی نیستند. در نبود handler، throw به Runtime Error کنترل‌شده همراه محل source تبدیل می‌شود.</p>
+<p>constructor، method و callback مربوط به map نیز می‌توانند throw کنند. throw داخل handler به handler بیرونی منتقل می‌شود. اثر mutation پیش از throw باقی می‌ماند و rollback وجود ندارد. exception hierarchy، finally و checked exception اضافه نشده‌اند.</p>
+<h2>تفکیک خطاها</h2><p>Syntax Error شکل نامعتبر، Type Error ناسازگاری پیش از اجرا، Runtime Error مشکل زمان اجرا و Unsupported Feature مرز subset مربوط به VM را نشان می‌دهند. چهار probe واقعی در verification.json ثبت شده‌اند؛ هیچ‌کدام traceback زبان میزبان نشان نمی‌دهند.</p>
+</div></section>
+<section class="page" data-title="Bytecode Compiler و VM"><div class="content"><h1>۱۳. Bytecode Compiler و VM</h1>
+<p>VM روش دوم اجراست و Interpreter حذف نشده است. subset اجباری صفحات ۱۱ و ۱۲ PDF شامل primitive literal، arithmetic، comparison، variable، assignment، print، conditional jump و loop است. For و And از Desugaring مشترک به این subset می‌رسند.</p>
+<p>Compiler عبارت را به ترتیب چپ، راست، opcode می‌نویسد. If/else با jump شرطی و jump عبور از else ساخته می‌شود. While آدرس condition، jump خروج، body و back jump دارد. مقصدهای موقت در پایان با instruction index واقعی patch می‌شوند و HALT نهایی اضافه می‌شود.</p>
+<pre>checked Core AST
+  -> Compiler.compile()
+  -> list[Instruction]
+  -> VirtualMachine.run()
+
+VM state:
+  instructions, pc, stack, scopes</pre>
+<p>ماشین از fetch/decode/execute استفاده می‌کند و AST یا evaluator Interpreter را برای opcodeها صدا نمی‌زند. operand stack از scope stack جداست. DEFINE نام فعلی را می‌سازد و STORE نزدیک‌ترین نام موجود را تغییر می‌دهد. بلوک while در هر تکرار scope تازه دارد.</p>
+<p>Bytecode malformed، operand/target نامعتبر، underflow، متغیر نامعلوم، scope نامتوازن و HALT ناسالم کنترل می‌شوند. برنامهٔ درست ولی بی‌نهایت همچنان بی‌نهایت است؛ full verifier یا instruction limit ساخته نشده است.</p>
+<p>function، closure، list/map، reference، OOP، exception و match در VM پشتیبانی نمی‌شوند؛ Compiler صریحاً Unsupported Feature می‌دهد و fallback مخفی ندارد.</p>
+</div></section>
+<section class="page" data-title="Instruction Set"><div class="content"><h1>۱۴. Instruction Set</h1>
+<p>هر Instruction شامل opcode، operand اختیاری و line/column اختیاری است. آدرس jump مطلق و صفرمبناست، نه offset بایتی. top پشته سمت راست است؛ a عملوند چپ و b راست است.</p>
+<p class="caption">جدول ۳ — تمام ۲۰ opcode واقعی، operand، اثر stack و مثال</p>{{isa}}
+<p class="small">POP لازم نبوده است: نتیجهٔ تمام statementهای subset با تعریف، assignment، print یا jump مصرف می‌شود. listing از repr برای operand استفاده می‌کند؛ bool در listing به‌شکل True/False ولی در خروجی برنامه true/false است.</p>
+</div></section>
+<section class="page" data-title="مثال واقعی اجرای Bytecode"><div class="content"><h1>۱۵. مثال واقعی اجرای Bytecode</h1>
+{{source:examples/10_vm_trace.nit}}
+<pre>0000 PUSH_CONST 2
+0001 DEFINE 'x'
+0002 LOAD 'x'
+0003 PUSH_CONST 3
+0004 ADD
+0005 PRINT
+0006 HALT</pre>
+<figure>{{figure:07_vm_stack.svg}}<figcaption>شکل ۷ — trace واقعی؛ PC و stack پیش از اجرای همان instruction ثبت شده‌اند.</figcaption></figure>
+<p>PRINT مقدار ۵ را مصرف و چاپ می‌کند. هنگام HALT پشته خالی و scope سراسری دارای x=2 است. همین خروجی با Interpreter نیز گرفته شده است. جدول trace از callback واقعی VM و فایل verification.json ساخته شده؛ پاسخ آماده‌ای در VM نیست.</p>
+</div></section>
+<section class="page" data-title="Advanced Extension: Pattern Matching"><div class="content"><h1>۱۶. Advanced Extension: Pattern Matching</h1>
+{{source:examples/11_match.nit}}
+<p>خروجی two است. Match و MatchArm گره‌های واقعی AST هستند و قابلیت در lexer، parser، checker و interpreter پیاده شده است. subject فقط یک بار ارزیابی و اولین pattern هم‌نوع و هم‌مقدار انتخاب می‌شود؛ فقط body همان arm اجرا می‌شود.</p>
+<p>patternها literal int، bool و string یا wildcard هستند. دقیقاً یک wildcard نهایی لازم است؛ این تصمیم exhaustiveness را بدون تحلیل پیچیده تضمین می‌کند. duplicate literal مجاز است و اولین مورد برنده است. bool با int تطبیق داده نمی‌شود.</p>
+<p>همهٔ نتیجه‌ها پیش از اجرا باید value و سازگار باشند، حتی شاخهٔ انتخاب‌نشده. نتیجه می‌تواند در assignment، آرگومان، lambda یا arithmetic استفاده شود. destructuring، guard، ADT و pattern متغیری اضافه نشده‌اند. VM این extension را صریحاً رد می‌کند.</p>
+<p>تنها extension انتخابی با فرض فردی همین است؛ استنتاج ساختاری قبلی extension دوم شمرده نشده و Lazy Evaluation وجود ندارد.</p>
+</div></section>
+<section class="page" data-title="Operational Semantics"><div class="content"><h1>۱۷. Operational Semantics</h1>
+<p>rho محیط نام→location و sigma محتوای Cellهاست. موقعیت‌ها آدرس RAM نیستند. eval مقدار و حافظهٔ جدید را می‌دهد؛ زیرا call در expression ممکن است effect داشته باشد. قواعد فقط subset خواسته‌شده را توضیح می‌دهند و اثبات کل زبان نیستند.</p>
+<h2>عبارت حسابی</h2><pre>eval(e1,rho,s0)=(a,s1); eval(e2,rho,s1)=(b,s2)
+apply(op,a,b)=c
+--------------------------------------------
+eval(e1 op e2,rho,s0)=(c,s2)</pre><p class="small">ترتیب چپ به راست است؛ با x=4، عبارت (x+2)*3 برابر ۱۸ است. تقسیم به‌سمت صفر و تقسیم بر صفر Runtime Error است.</p>
+<h2>Variable lookup</h2><pre>lookup(rho,x)=ell; sigma(ell)=v
+--------------------------------
+eval(x,rho,sigma)=(v,sigma)</pre><p class="small">نزدیک‌ترین binding lexical انتخاب می‌شود؛ نمونهٔ x داخلی ۹ و بیرونی ۴ چاپ می‌کند.</p>
+<h2>Conditional</h2><pre>eval(b,rho,s0)=(true,s1)
+exec(Bthen,child(rho),s1)=(k,s2)
+--------------------------------------------
+exec(if b then Bthen else Belse,rho,s0)=(k,s2)</pre><p class="small">برای false قاعدهٔ متناظر با Belse است؛ تنها یک شاخه اجرا و Return/Throw همان شاخه منتقل می‌شود.</p>
+<h2>Function call</h2><pre>eval(callee) -> &lt;params,body,rhoDef&gt;
+eval arguments left-to-right in rhoCaller -> values
+fresh parameter Cells; rhoLocal = child(rhoDef)
+exec(body,rhoLocal,storeWithParams) -> Return(v)
+therefore call -> v</pre><p class="small">محیط caller برای آرگومان‌ها و محیط تعریف برای body است. addFive(4) خروجی ۹ دارد. جزئیات حافظه و حالت void در formal-semantics.md آمده است.</p>
+</div></section>
+<section class="page" data-title="Denotational Semantics و Hoare Assignment"><div class="content"><h1>۱۸. Denotational Semantics و Hoare Assignment</h1>
+<p>برای literal، lookup و عملگرهای پایهٔ خالص، D معنای عبارت را از محیط و حافظه به مقدار یا خطا می‌برد؛ حافظه عوض نمی‌شود. این تعریف به IO، call و mutation تعمیم داده نشده است.</p>
+<pre>D[n](rho,sigma) = n
+D[x](rho,sigma) = sigma(lookup(rho,x))
+D[e1+e2](rho,sigma) = D[e1](rho,sigma)+D[e2](rho,sigma)
+D[e1*e2](rho,sigma) = D[e1](rho,sigma)*D[e2](rho,sigma)
+D[(x+2)*3](rho,sigma) = (4+2)*3 = 18</pre>
+<p>تقسیم با همان truncdiv پیاده‌سازی تعریف و خطا به بیرون منتقل می‌شود. Operational مراحل را توضیح می‌دهد؛ Denotational مستقیماً تابع معناییِ این subset خالص را مشخص می‌کند.</p>
+<h2>Hoare: نمونهٔ assignment</h2><pre>P: x=7
+Program: x = x + 5
+Q: x=12
+{x=7} x=x+5 {x=12}</pre>
+<p>طبق قاعدهٔ assignment، جای‌گذاری x+5 به‌جای x در Q شرط x+5=12 را می‌دهد که با P برقرار است. RHS از Cell فعلی خوانده و سپس همان Cell به ۱۲ به‌روز می‌شود. برنامهٔ یک‌دستوری خاتمه دارد؛ دربارهٔ بدون‌تغییرماندن alias همان Cell ادعایی نشده است.</p>
+{{source:examples/15_hoare_assignment.nit}}<p class="small">let پیش‌شرط را برقرار و print نتیجه را مشاهده می‌کند. فایل با هر دو backend اجرا و خروجی ۱۲ ثبت شده است؛ متن کامل استدلال در hoare-logic.md موجود است.</p>
+</div></section>
+<section class="page" data-title="Hoare Loop، Invariant و خاتمه"><div class="content"><h1>۱۹. Hoare Loop، Invariant و خاتمه</h1>
+{{source:examples/16_hoare_loop.nit}}
+<pre>P: n is int and n >= 0
+I: 0 <= i <= n and 2*sum = i*(i+1)
+Q: i = n and 2*sum = n*(n+1)
+V: n-i</pre>
+<p>بعد از i=0 و sum=0، invariant برقرار است. در شروع یک تکرار، i=k و sum=s و k&lt;n را فرض می‌کنیم. بعد از دو assignment، i'=k+1 و sum'=s+k+1 است؛ پس:</p>
+<pre>2*sum' = k*(k+1) + 2*(k+1)
+       = (k+1)*(k+2) = i'*(i'+1)</pre>
+<p>از صحیح‌بودن مقادیر و k&lt;n، حد i'≤n نیز حفظ می‌شود. هنگام خروج، نادرستی شرط همراه I نتیجه می‌دهد i=n و پس‌شرط Q برقرار است.</p>
+<p>برای صحت کلی، V عدد صحیح نامنفی و در هر تکرار یک واحد کاهنده است؛ پس حلقه خاتمه می‌یابد. n در بدنه ثابت است و call/reference اثرجانبی نداریم. فرض منابع کافی داریم، نه overflow عدد با اندازهٔ ثابت.</p>
+<p>نمونهٔ n=5 در هر دو backend مقدار ۱۵ می‌دهد؛ nهای ۰، ۱ و ۱۲ نیز به‌ترتیب ۰، ۱ و ۷۸ داده‌اند. تست این نمونه‌ها جای استدلال عمومی invariant/variant را نمی‌گیرد و Proof Engine ساخته نشده است.</p>
+</div></section>
+<section class="page" data-title="روش تست و نتایج واقعی"><div class="content"><h1>۲۰. روش تست و نتایج واقعی</h1>
+<p class="metric">{{test_count}} تست موفق؛ صفر شکست و صفر خطا</p><p>نسخهٔ اجرای ثبت‌شده Python <bdi dir="ltr">{{python_version}}</bdi> است. تمام ۱۷ نمونه با Interpreter اجرا شده‌اند و شش نمونهٔ داخل subset با VM نیز خروجی برابر دارند. شمارش، test method است؛ subTestهای جدول‌ها جدا شمرده نشده‌اند.</p>
+<p class="caption">جدول ۴ — دسته‌های بررسی‌شده با اجرای واقعی</p><table><tr><th>دسته</th><th>شاهد</th></tr><tr><td>Normal و boundary</td><td>fact(0)، empty list/range، n=0 در Hoare loop و داده‌های متفاوت</td></tr><tr><td>Scope، closure و memory</td><td>shadowing دیرتر، closure مستقل، reference مشترک و Cell زنده پس از return</td></tr><tr><td>OOP و exception</td><td>constructor، field، override، dispatch، nested handler و uncaught throw</td></tr><tr><td>VM</td><td>مقایسهٔ backendها، jump، scope، malformed bytecode و منع fallback</td></tr><tr><td>Extension</td><td>subject یک بار، arm منتخب، first-match، wildcard و Type Error قبل از اجرا</td></tr><tr><td>Semantics و Hoare</td><td>مثال‌های واقعی ۱۵، ۱۶ و ۱۷؛ ورودی‌های متفاوت برای assignment/loop</td></tr></table>
+<p>چهار probe مستقل، Syntax Error، Type Error بدون چاپ start، Runtime Error تقسیم بر صفر و Unsupported Feature مربوط به match در VM را با stderr و کد خروج واقعی ثبت کرده‌اند.</p>
+<p>فایل‌های <code>test-results.txt</code>، <code>examples-output.txt</code> و <code>verification.json</code> در docs/figures شواهد متنی‌اند، نه screenshot ترمینال. هیچ تصویر خروجی جعلی تولید نشده است.</p>
+<pre>python -m unittest discover -v
+python docs/scripts/verify_project.py</pre>
+</div></section>
+<section class="page" data-title="نصب، اجرا و محدودیت‌ها"><div class="content"><h1>۲۱. نصب، اجرا و محدودیت‌ها</h1>
+<p>اجرای زبان فقط Python 3.11 یا جدیدتر و کتابخانهٔ استاندارد می‌خواهد؛ virtual environment یا package ثالث اجباری ندارد. ابزار تولید گزارش جداست و به PyMuPDF و Pillow برای رندر و بررسی صفحات نیاز دارد.</p>
+<pre>git clone https://github.com/abolfazlhadinezhad/Design-Of-Programming-Language_Project.git
+cd Design-Of-Programming-Language_Project
+python -m nitlang examples/13_pdf_examples.nit
+python -m nitlang examples/09_vm.nit --vm
+python -m nitlang examples/10_vm_trace.nit --bytecode
+python -m unittest discover -v</pre>
+<pre>nitlang/       language front-end and backends
+tests/         unittest suite
+examples/      runnable NITLang programs
+docs/          specifications, proofs, report and guide
+docs/figures/  diagrams and real execution evidence
+docs/scripts/  optional documentation tools
+font/          local licensed font files (not published)</pre>
+<p>VM فقط subset اجباری را دارد. classها top-level و والد قبلاً تعریف‌شده است؛ super، multiple inheritance و access modifier نداریم. بعضی forward/recursive methodها annotation نتیجه می‌خواهند. لیست indexing و mutation عنصر ندارد؛ reference invariant است. شرط/return analysis ساده و محافظه‌کار است.</p>
+<p>Lazy، ADT، generic، pattern guard، finally، GC اختصاصی و optimizer ساخته نشده‌اند. این‌ها به‌عنوان قابلیت انجام‌شده گزارش نشده‌اند. فایل خام فونت و صورت‌پروژه بدون مجوز بازنشر عمومی وارد Git نمی‌شوند.</p>
+</div></section>
+<section class="page" data-title="جمع‌بندی و وضعیت تحویل"><div class="content"><h1>۲۲. جمع‌بندی و وضعیت تحویل</h1>
+<p>NITLang مفاهیم رویه‌ای، تابعی، حافظه، شیءگرایی و کنترل خطا را در یک پیاده‌سازی آموزشی قابل‌ردیابی جمع می‌کند. مهم‌ترین نتیجه، یکسان‌بودن روایت طراحی با کد، تست و نمونهٔ واقعی است؛ نه ادعای یک زبان صنعتی یا پوشش تمام extensionهای اختیاری.</p>
+<p class="caption">جدول ۵ — وضعیت الزامات دانشگاهی</p><table><tr><th>الزام</th><th>وضعیت واقعی</th></tr><tr><td>قابلیت‌های اجباری Tree-Walk</td><td>پیاده‌سازی‌شده و تست‌شده، با محدودیت‌های مستند</td></tr><tr><td>Subset اجباری VM</td><td>Compiler و اجرای مستقل؛ منع fallback</td></tr><tr><td>Extension فردی</td><td>Pattern Matching واقعی؛ فردی‌بودن فرض است</td></tr><tr><td>Formal Semantics</td><td>چهار قاعدهٔ operational و denotation برای subset خالص</td></tr><tr><td>Hoare Logic</td><td>Assignment و loop با invariant و استدلال خاتمه؛ نمونه‌ها اجرا شده‌اند</td></tr><tr><td>ارائه و مشخصات دانشجو</td><td>راهنمای تمرین موجود؛ مشخصات معتبر/عضویت و ارائهٔ انسانی تأیید نشده‌اند</td></tr></table>
+<p>checklist کامل در requirements-checklist.md، راهنمای مطالعه در presentation-guide.md و متن دقیق semantics/proof در دو سند مستقل قرار دارد. طبق PDF، AI در جلسهٔ ارائه مجاز نیست؛ دانشجو باید مسیر داده و کنترل را روی کد واقعی توضیح دهد.</p>
+<p>این PDF با IRANSansX محلی رندر شده و نسخهٔ انتشار به مسیرهای برداری تبدیل شده است؛ برنامهٔ فونت داخل PDF توزیع نمی‌شود. منبع HTML و script قابل ویرایش‌اند؛ متن قابل جست‌وجو در اسناد Markdown هم موجود است. مجوز استفادهٔ محلی فونت بر عهدهٔ دارندهٔ فایل است.</p>
+<p class="small">منابع: PROJECT.pdf ارائه‌شدهٔ درس، به‌ویژه صفحات ۱۲ تا ۱۴؛ source و تست‌های همین مخزن؛ گزارش اجرای واقعی docs/figures. نام دانشجو، شماره و سهم اعضا از Git یا نام حساب حدس زده نشده است.</p>
+</div></section>
+<script>
+document.fonts.ready.then(()=>{const result=[...document.querySelectorAll('.page')].map((p,i)=>({page:i+1,overflow:Math.max(0,p.querySelector('.content').getBoundingClientRect().bottom-(p.getBoundingClientRect().bottom-46))}));document.documentElement.dataset.layout=JSON.stringify(result);});
+</script></body></html>
