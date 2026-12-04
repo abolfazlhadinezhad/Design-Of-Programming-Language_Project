@@ -1,0 +1,85 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CLITests(unittest.TestCase):
+    def run_source(self, source):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "program.nit"
+            path.write_text(source, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, "-m", "nitlang", str(path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+    def test_runs_example_file_from_the_command_line(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "nitlang", "examples/01_basics.nit"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "70\n")
+        self.assertEqual(result.stderr, "")
+
+    def test_reports_syntax_type_and_undefined_name_errors_without_tracebacks(self):
+        cases = [
+            ("let = 1", "Syntax Error"),
+            ('print("before")\nlet x:int = "hello"', "Type Error"),
+            ("print(notDefined)", "Type Error"),
+        ]
+        for source, category in cases:
+            with self.subTest(category=category, source=source):
+                result = self.run_source(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(category, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                if category == "Type Error" and "before" in source:
+                    self.assertEqual(result.stdout, "")
+
+    def test_reports_runtime_error_and_nonzero_status_without_traceback(self):
+        result = self.run_source("print(1 / 0)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Runtime Error", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_usage_error_has_nonzero_exit_code(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "nitlang"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("usage:", result.stderr)
+
+    def test_reports_non_utf8_source_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "program.nit"
+            path.write_bytes(b"print(\xff)")
+            result = subprocess.run(
+                [sys.executable, "-m", "nitlang", str(path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not valid UTF-8", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
