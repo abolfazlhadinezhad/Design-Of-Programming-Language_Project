@@ -107,7 +107,23 @@ class NewObject:
     column: int
 
 
-CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression | Member | NewObject
+@dataclass
+class MatchArm:
+    pattern: Literal | None
+    body: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class Match:
+    subject: Expression
+    arms: list[MatchArm]
+    line: int
+    column: int
+
+
+CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression | Member | NewObject | Match
 Expression = CoreExpression | And
 
 

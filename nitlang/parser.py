@@ -7,7 +7,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For, And,
     ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch,
+    Throw, TryCatch, Match, MatchArm,
 )
 
 
@@ -283,6 +283,8 @@ class Parser:
         if self._match("INTEGER", "STRING", "BOOLEAN"):
             token = self._previous()
             expression = Literal(token.value, token.line, token.column)
+        elif self._match("MATCH"):
+            expression = self._match_expression(self._previous())
         elif self._match("IDENTIFIER", "MAP", "THIS"):
             token = self._previous()
             expression = Variable(token.lexeme, token.line, token.column)
@@ -308,6 +310,33 @@ class Parser:
         else:
             self._error(self._peek(), "expected a value, lambda, list, or parenthesized expression")
         return self._postfix(expression)
+
+    def _match_expression(self, keyword: Token) -> Match:
+        subject = self._expression()
+        self._skip_newlines()
+        self._consume("LEFT_BRACE", "expected '{' after the match subject")
+        arms: list[MatchArm] = []
+        self._skip_newlines()
+        while not self._check("RIGHT_BRACE") and not self._check("EOF"):
+            token = self._peek()
+            if self._match("INTEGER", "STRING", "BOOLEAN"):
+                pattern = Literal(token.value, token.line, token.column)
+            elif self._match("MINUS"):
+                integer = self._consume("INTEGER", "expected an integer literal after '-' in a pattern")
+                pattern = Literal(-integer.value, token.line, token.column)
+            elif self._check("IDENTIFIER") and token.lexeme == "_":
+                self._advance()
+                pattern = None
+            else:
+                self._error(token, "expected an int, bool, string literal, or '_' pattern")
+            self._consume("ARROW", "expected '->' after the match pattern")
+            self._skip_newlines()
+            arms.append(MatchArm(pattern, self._expression(), token.line, token.column))
+            if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
+                self._error(self._peek(), "expected a newline between match arms")
+            self._skip_newlines()
+        self._consume("RIGHT_BRACE", "expected '}' after match arms")
+        return Match(subject, arms, keyword.line, keyword.column)
 
     def _postfix(self, expression: Expression) -> Expression:
         while True:

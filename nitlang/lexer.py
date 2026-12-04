@@ -15,6 +15,7 @@ class Token:
 
 
 KEYWORDS = {
+    "match": "MATCH",
     "class": "CLASS",
     "extends": "EXTENDS",
     "new": "NEW",
