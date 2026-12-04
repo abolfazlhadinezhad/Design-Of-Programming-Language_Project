@@ -88,4 +88,15 @@ class Compiler:
 
     @staticmethod
     def _unsupported(node) -> None:
-        raise UnsupportedFeature(f"VM backend does not support {type(node).__name__}", node.line, node.column)
+        labels = {
+            "FunctionDeclaration": "function declarations", "Lambda": "lambda expressions",
+            "Call": "function/method calls (including map)", "ExpressionStatement": "call statements",
+            "ListLiteral": "list literals", "MakeReference": "references",
+            "ReferenceAssign": "reference mutation", "ClassDeclaration": "class declarations",
+            "Member": "object members", "FieldAssign": "field assignments",
+            "NewObject": "object construction", "Throw": "throw", "TryCatch": "try/catch",
+            "Return": "return", "For": "surface for nodes (desugar first)",
+            "And": "surface and nodes (desugar first)",
+        }
+        name = type(node).__name__
+        raise UnsupportedFeature(f"VM backend does not support {labels.get(name, name)}", node.line, node.column)
