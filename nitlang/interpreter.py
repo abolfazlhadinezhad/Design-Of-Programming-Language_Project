@@ -78,6 +78,8 @@ class Interpreter:
         elif isinstance(statement, While):
             while self._evaluate(statement.condition, scope):
                 self._execute_block(statement.body, scope)
+        else:
+            raise RuntimeError("expected Core AST; run desugaring first", statement.line, statement.column)
 
     def _execute_block(self, block: Block, parent: Environment) -> None:
         scope = Environment(parent)

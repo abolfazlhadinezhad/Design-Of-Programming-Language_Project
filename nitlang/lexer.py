@@ -17,6 +17,9 @@ class Token:
 KEYWORDS = {
     "let": "LET",
     "ref": "REF",
+    "for": "FOR",
+    "in": "IN",
+    "range": "RANGE",
     "func": "FUNC",
     "return": "RETURN",
     "lambda": "LAMBDA",

@@ -112,6 +112,8 @@ class TypeChecker:
                 if condition_type != "bool":
                     self._error(statement.line, statement.column, "while condition must be bool")
                 self._check_block(statement.body, scope, returns)
+            else:
+                self._error(statement.line, statement.column, "expected Core AST; run desugaring first")
 
     def _check_function(self, function: FunctionDeclaration, parent: Environment) -> None:
         parameter_types = tuple(self._annotation_type(param.annotation) for param in function.parameters)

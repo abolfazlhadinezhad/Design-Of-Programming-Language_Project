@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from .checker import TypeChecker
+from .desugar import Desugarer
 from .errors import NITLangError
 from .interpreter import Interpreter
 from .lexer import Lexer
@@ -28,7 +29,8 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         tokens = Lexer(source).scan_tokens()
-        program = Parser(tokens).parse()
+        surface = Parser(tokens).parse()
+        program = Desugarer().desugar(surface)
         TypeChecker().check(program)
         Interpreter().run(program)
     except NITLangError as error:

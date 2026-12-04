@@ -5,7 +5,7 @@ from .lexer import Token
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
-    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign,
+    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For,
 )
 
 
@@ -37,6 +37,8 @@ class Parser:
             return self._if(self._previous())
         if self._match("WHILE"):
             return self._while(self._previous())
+        if self._match("FOR"):
+            return self._for(self._previous())
         if self._match("LEFT_BRACE"):
             return self._block(self._previous())
         if self._check("IDENTIFIER") and self._check_next("EQUAL"):
@@ -150,6 +152,22 @@ class Parser:
         self._consume("DO", "expected 'do' after the while condition")
         body = self._required_block("expected a block after 'do'")
         return While(condition, body, keyword.line, keyword.column)
+
+    def _for(self, keyword: Token) -> For:
+        name = self._consume("IDENTIFIER", "expected a loop variable after 'for'")
+        self._consume("IN", "expected 'in' after the loop variable")
+        self._consume("RANGE", "expected 'range' after 'in'")
+        self._consume("LEFT_PAREN", "expected '(' after 'range'")
+        self._skip_newlines()
+        start = self._expression()
+        self._skip_newlines()
+        self._consume("COMMA", "expected ',' between range bounds")
+        self._skip_newlines()
+        end = self._expression()
+        self._skip_newlines()
+        self._consume("RIGHT_PAREN", "expected ')' after range bounds")
+        body = self._required_block("expected a block as the for body")
+        return For(name.lexeme, start, end, body, keyword.line, keyword.column)
 
     def _required_block(self, message: str) -> Block:
         self._skip_newlines()

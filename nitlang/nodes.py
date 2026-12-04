@@ -74,7 +74,8 @@ class MakeReference:
     column: int
 
 
-Expression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference
+CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference
+Expression = CoreExpression
 
 
 @dataclass
@@ -157,4 +158,15 @@ class While:
     column: int
 
 
-Statement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While
+@dataclass
+class For:
+    name: str
+    start: Expression
+    end: Expression
+    body: Block
+    line: int
+    column: int
+
+
+CoreStatement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While
+Statement = CoreStatement | For
