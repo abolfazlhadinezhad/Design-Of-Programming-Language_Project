@@ -7,6 +7,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For, And,
     ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
+    Throw, TryCatch,
 )
 
 
@@ -26,6 +27,17 @@ class Parser:
         return statements
 
     def _statement(self) -> Statement:
+        if self._match("THROW"):
+            token = self._previous()
+            return Throw(self._expression(), token.line, token.column)
+        if self._match("TRY"):
+            token = self._previous()
+            body = self._required_block("expected a block after 'try'")
+            self._skip_newlines()
+            self._consume("CATCH", "expected 'catch' after the try block")
+            name = self._consume("IDENTIFIER", "expected an exception variable after 'catch'")
+            handler = self._required_block("expected a block after the catch variable")
+            return TryCatch(body, name.lexeme, handler, token.line, token.column)
         if self._match("CLASS"):
             return self._class(self._previous())
         if self._match("LET"):

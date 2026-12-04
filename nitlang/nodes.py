@@ -227,5 +227,21 @@ class FieldAssign:
     column: int
 
 
-CoreStatement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While | ClassDeclaration | FieldAssign
+@dataclass
+class Throw:
+    value: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class TryCatch:
+    body: Block
+    name: str
+    handler: Block
+    line: int
+    column: int
+
+
+CoreStatement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While | ClassDeclaration | FieldAssign | Throw | TryCatch
 Statement = CoreStatement | For

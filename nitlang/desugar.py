@@ -7,6 +7,7 @@ from .nodes import (
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, MakeReference,
     Print, ReferenceAssign, Return, Statement, TypeAnnotation, Variable, While,
     ClassDeclaration, FieldAssign, Member, NewObject,
+    Throw, TryCatch,
 )
 
 
@@ -27,6 +28,10 @@ class Desugarer:
         return replace(block, statements=self.desugar(block.statements))
 
     def _statement(self, statement: Statement) -> CoreStatement:
+        if isinstance(statement, Throw):
+            return replace(statement, value=self._expression(statement.value))
+        if isinstance(statement, TryCatch):
+            return replace(statement, body=self._block(statement.body), handler=self._block(statement.handler))
         if isinstance(statement, ClassDeclaration):
             return replace(statement, methods=[self._statement(method) for method in statement.methods])
         if isinstance(statement, FieldAssign):

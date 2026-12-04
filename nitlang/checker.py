@@ -10,6 +10,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldAssign, Member, NewObject,
+    Throw, TryCatch,
 )
 
 
@@ -62,7 +63,16 @@ class TypeChecker:
         returns: ReturnContext | None,
     ) -> None:
         for statement in statements:
-            if isinstance(statement, ClassDeclaration):
+            if isinstance(statement, Throw):
+                payload = self._expression_type(statement.value, scope)
+                if payload != "string":
+                    self._error(statement.line, statement.column, "throw payload must be string")
+            elif isinstance(statement, TryCatch):
+                self._check_block(statement.body, scope, returns)
+                handler = Environment(scope)
+                handler.define(statement.name, "string")
+                self._check_statements(statement.handler.statements, handler, returns)
+            elif isinstance(statement, ClassDeclaration):
                 self._check_class(statement, scope)
             elif isinstance(statement, FieldAssign):
                 expected = self._member_type(statement.target, scope, field_only=True)
@@ -428,8 +438,11 @@ class TypeChecker:
 
     def _always_returns(self, statements: list[Statement]) -> bool:
         for statement in statements:
-            if isinstance(statement, Return):
+            if isinstance(statement, (Return, Throw)):
                 return True
+            if isinstance(statement, TryCatch):
+                if self._always_returns(statement.body.statements) and self._always_returns(statement.handler.statements):
+                    return True
             if isinstance(statement, Block) and self._always_returns(statement.statements):
                 return True
             if isinstance(statement, If) and statement.else_block is not None:

@@ -11,6 +11,7 @@ from .nodes import (
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
     Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldAssign, Member, NewObject,
+    Throw, TryCatch,
 )
 
 
@@ -49,6 +50,13 @@ class _ReturnSignal(Exception):
         self.value = value
 
 
+class _ThrownSignal(Exception):
+    def __init__(self, payload: str, line: int, column: int):
+        self.payload = payload
+        self.line = line
+        self.column = column
+
+
 class Interpreter:
     def __init__(self, output: Callable[[str], None] | None = None):
         self.output = output or print
@@ -61,9 +69,24 @@ class Interpreter:
                 self._execute(statement, scope)
         except RecursionError:
             raise RuntimeError("maximum call depth exceeded") from None
+        except _ThrownSignal as thrown:
+            raise RuntimeError(f"uncaught exception: {thrown.payload}", thrown.line, thrown.column) from None
 
     def _execute(self, statement: Statement, scope: Environment) -> None:
-        if isinstance(statement, ClassDeclaration):
+        if isinstance(statement, Throw):
+            payload = self._evaluate(statement.value, scope)
+            if not isinstance(payload, str):
+                raise RuntimeError("throw payload must be string", statement.line, statement.column)
+            raise _ThrownSignal(payload, statement.line, statement.column)
+        elif isinstance(statement, TryCatch):
+            try:
+                self._execute_block(statement.body, scope)
+            except _ThrownSignal as thrown:
+                handler = Environment(scope)
+                handler.define(statement.name, thrown.payload)
+                for child in statement.handler.statements:
+                    self._execute(child, handler)
+        elif isinstance(statement, ClassDeclaration):
             parent = self.classes.get(statement.parent) if statement.parent is not None else None
             if statement.parent is not None and parent is None:
                 raise RuntimeError("parent class has not been declared", statement.line, statement.column)
