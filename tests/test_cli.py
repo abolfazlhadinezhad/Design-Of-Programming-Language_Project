@@ -33,6 +33,39 @@ class CLITests(unittest.TestCase):
         self.assertEqual(result.stdout, "70\n")
         self.assertEqual(result.stderr, "")
 
+    def test_runs_phase_two_function_and_functional_examples(self):
+        examples = {
+            "examples/02_functions.nit": "30\nfunctions are ready\n120\n1\n",
+            "examples/03_functional.nit": "10\n8\n5\n13\n[2, 4, 6, 8]\n[]\n",
+        }
+        for path, expected_output in examples.items():
+            with self.subTest(path=path):
+                result = subprocess.run(
+                    [sys.executable, "-m", "nitlang", path],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected_output)
+                self.assertEqual(result.stderr, "")
+
+    def test_type_errors_in_function_programs_prevent_partial_output(self):
+        result = self.run_source(
+            'print("before")\nfunc add(a:int, b:int):int = { return a + b }\nadd(1, "two")'
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Type Error", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_runtime_errors_inside_eager_function_arguments_are_controlled(self):
+        result = self.run_source("func ignore(value:int):int = { return 1 }\nprint(ignore(1 / 0))")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Runtime Error", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_reports_syntax_type_and_undefined_name_errors_without_tracebacks(self):
         cases = [
             ("let = 1", "Syntax Error"),

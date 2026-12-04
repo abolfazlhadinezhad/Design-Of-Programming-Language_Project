@@ -19,6 +19,13 @@ class FunctionValue:
     closure: Environment
 
 
+class _BuiltinMap:
+    pass
+
+
+_MAP = _BuiltinMap()
+
+
 class _ReturnSignal(Exception):
     def __init__(self, value: object):
         self.value = value
@@ -69,12 +76,16 @@ class Interpreter:
         if isinstance(expression, Literal):
             return expression.value
         if isinstance(expression, Variable):
+            if expression.name == "map":
+                return _MAP
             binding = scope.find(expression.name)
             if binding is None:
                 raise RuntimeError(f"undefined variable '{expression.name}'", expression.line, expression.column)
             return binding.values[expression.name]
         if isinstance(expression, Lambda):
             return FunctionValue(expression.parameters, expression.body, scope)
+        if isinstance(expression, ListLiteral):
+            return [self._evaluate(element, scope) for element in expression.elements]
         if isinstance(expression, Call):
             callee = self._evaluate(expression.callee, scope)
             arguments = [self._evaluate(argument, scope) for argument in expression.arguments]
@@ -109,6 +120,13 @@ class Interpreter:
         raise RuntimeError(f"unsupported operator '{operator}'", expression.line, expression.column)
 
     def _call(self, callee: object, arguments: list[object], line: int, column: int) -> object:
+        if callee is _MAP:
+            if len(arguments) != 2:
+                raise RuntimeError("map expects a function and a list", line, column)
+            function, values = arguments
+            if not isinstance(values, list):
+                raise RuntimeError("map's second argument must be a list", line, column)
+            return [self._call(function, [value], line, column) for value in values]
         if not isinstance(callee, FunctionValue):
             raise RuntimeError("attempted to call a non-function value", line, column)
         if len(arguments) != len(callee.parameters):
@@ -137,6 +155,8 @@ class Interpreter:
             return "[" + ", ".join(Interpreter._format(item) for item in value) + "]"
         if isinstance(value, FunctionValue):
             return "<function>"
+        if value is _MAP:
+            return "<builtin map>"
         if value is None:
             return "()"
         return str(value)
