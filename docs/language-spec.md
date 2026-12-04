@@ -1,6 +1,6 @@
-# NITLang language specification — Phases 01–04
+# NITLang language specification — Phases 01–05
 
-This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 04 adds the explicitly requested OOP and exception features; bytecode/VM and advanced extensions remain outside this implementation.
+This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 05 adds a compiler and bytecode VM for the required subset as a second backend. Advanced extensions and later-phase formal semantics are not implemented here.
 
 ## Running programs
 
@@ -15,10 +15,43 @@ python -m nitlang examples/05_desugaring.nit
 python -m nitlang examples/06_objects.nit
 python -m nitlang examples/07_inheritance.nit
 python -m nitlang examples/08_exceptions.nit
+python -m nitlang examples/09_vm.nit --vm
+python -m nitlang examples/10_vm_trace.nit --bytecode
 python -m unittest -v
 ```
 
-The CLI reads one UTF-8 source file. Its pipeline is `Source → Lexer → Parser → Surface AST → Desugaring → Core AST → Type Checker → Interpreter`. It checks all declarations, calls, and expressions before starting interpretation. A syntax or type error prevents program execution. Language errors go to standard error and return a nonzero exit code.
+The CLI reads one UTF-8 source file. Both backends share `Source → Lexer → Parser → Surface AST → Desugaring → Core AST → Type Checker`. Without a flag, the checked core tree goes to the tree-walk interpreter. `--vm` adds `Compiler → Bytecode → VirtualMachine`; `--bytecode` compiles and lists instructions without executing them. A syntax or type error prevents compilation/execution. Language errors go to standard error and return a nonzero exit code. `--vm` and `--bytecode` cannot be combined.
+
+## Bytecode VM subset
+
+The VM supports primitive literals (`int`, `bool`, `string`), all existing
+arithmetic and comparison operators, declarations, assignment, print, lexical
+blocks, if/else, and while. The same desugaring pass makes range `for` and
+short-circuit `and` available through these core constructs. Variable shadowing,
+integer division toward zero, boolean print formatting, range scope, and evaluation
+order match the interpreter within this subset.
+
+Functions/calls, recursion, lambdas, closures, lists/map, references, classes,
+objects, and exceptions are outside the VM subset. A well-typed program containing
+such nodes is rejected by the compiler with **Unsupported Feature**, including
+unsupported code in unreachable branches. No source statements run before the
+whole compilation succeeds, and the VM never falls back to the interpreter.
+Syntax/type errors are diagnosed first by the shared front-end. Existing programs
+using these features still run with the default interpreter.
+
+Bytecode is an in-memory sequence of immutable `Instruction` records, with opcode,
+optional operand, and optional source position. Jump operands are absolute,
+zero-based instruction addresses. The VM has a program counter, operand stack,
+and a stack of variable-scope dictionaries. `DEFINE` creates a current-scope
+binding; `STORE` updates the nearest existing binding. It does not use the AST
+or call the interpreter. The [instruction-set reference](bytecode.md) documents
+all opcodes and a real source-to-output trace.
+
+Malformed instruction records, operand shapes, and jump targets are checked before
+execution. Stack underflow, invalid operand value types, undefined/duplicate
+bindings, scope errors, type-changing STORE, and invalid HALT state are controlled
+Runtime Errors. This is not a full control-flow verifier or termination checker.
+Bytecode has no disk serialization format and there is no instruction-count limit.
 
 ## Values, variables, and scope
 
@@ -278,7 +311,10 @@ same unquoted display as standalone strings, for example `[a, b]`.
 
 The checker runs before the interpreter and verifies variable assignment, function argument count and types, function return types, lambda and function-value signatures, list element types, `map`, and boolean conditions. An unannotated empty list has an internal bottom element type so it can be used with a typed `map` callback or a declared list type; this is not a general-purpose `Any` type.
 
-The CLI distinguishes **Syntax Error**, **Type Error**, and **Runtime Error**. Errors include a source line and column where available. An invalid program does not begin execution, so it cannot print output before a later type error is found.
+The CLI distinguishes **Syntax Error**, **Type Error**, and **Runtime Error**,
+plus **Unsupported Feature** for the bytecode subset. Errors include a source
+line and column where available. An invalid program does not begin execution,
+so it cannot print output before a later type error is found.
 
 The checker also validates method and constructor arguments, declared fields and
 field writes, nominal object compatibility, inheritance, exact override signatures,
@@ -424,8 +460,9 @@ existing bindings. A named function captures its own binding after registration,
 which permits annotated self-recursion. Declarations are checked in source order;
 forward references and mutually recursive declarations are not supported.
 
-Phases 01–04 do not implement bytecode/VM or advanced extensions. The explicit
-Phase 04 request includes exceptions along with OOP. No metaclasses, access
+Phase 05 adds only the required bytecode subset; advanced extensions and later
+formal-semantics work remain outside this implementation. The explicit
+Phase 04 request included exceptions along with OOP. No metaclasses, access
 modifiers, interfaces, abstract classes, multiple inheritance, or extra object
 features are implemented. Function type inference is structural, not Hindley–Milner;
 recursive functions need explicit return annotations.
@@ -443,3 +480,6 @@ desugaring tests, actual sample outputs, implementation files, and commits.
 The [Persian Phase 04 report](phase-04-report.fa.md) lists all current interpreter
 features, the page 9 type-checking requirements, PDF examples, actual outputs,
 tests, commits, and remaining limitations.
+
+The [Persian Phase 05 report](phase-05-report.fa.md) records the actual VM runs,
+bytecode, trace, backend comparisons, tests, and commits.
