@@ -1,8 +1,13 @@
 """Compile a type-checked core AST to bytecode; never execute source nodes."""
 
+from dataclasses import replace
+
 from .bytecode import BINARY_OPS, Instruction, OpCode
 from .errors import UnsupportedFeature
-from .nodes import Assign, Binary, Block, Expression, Let, Literal, Print, Statement, Variable
+from .nodes import (
+    Assign, Binary, Block, ConditionalExpression, Expression, If, Let, Literal,
+    Print, Statement, Variable, While,
+)
 
 
 class Compiler:
@@ -20,6 +25,9 @@ class Compiler:
                                              node.column if node is not None else None))
         return address
 
+    def _patch(self, address: int) -> None:
+        self.instructions[address] = replace(self.instructions[address], operand=len(self.instructions))
+
     def _statement(self, statement: Statement) -> None:
         if isinstance(statement, Let):
             self._expression(statement.initializer)
@@ -35,6 +43,24 @@ class Compiler:
             for child in statement.statements:
                 self._statement(child)
             self._emit(OpCode.EXIT_SCOPE, node=statement)
+        elif isinstance(statement, If):
+            self._expression(statement.condition)
+            false_jump = self._emit(OpCode.JUMP_IF_FALSE, node=statement)
+            self._statement(statement.then_block)
+            if statement.else_block is not None:
+                end_jump = self._emit(OpCode.JUMP, node=statement)
+                self._patch(false_jump)
+                self._statement(statement.else_block)
+                self._patch(end_jump)
+            else:
+                self._patch(false_jump)
+        elif isinstance(statement, While):
+            condition_start = len(self.instructions)
+            self._expression(statement.condition)
+            exit_jump = self._emit(OpCode.JUMP_IF_FALSE, node=statement)
+            self._statement(statement.body)
+            self._emit(OpCode.JUMP, condition_start, statement)
+            self._patch(exit_jump)
         else:
             self._unsupported(statement)
 
@@ -49,6 +75,14 @@ class Compiler:
             self._expression(expression.left)
             self._expression(expression.right)
             self._emit(BINARY_OPS[expression.operator], node=expression)
+        elif isinstance(expression, ConditionalExpression):
+            self._expression(expression.condition)
+            false_jump = self._emit(OpCode.JUMP_IF_FALSE, node=expression)
+            self._expression(expression.then_value)
+            end_jump = self._emit(OpCode.JUMP, node=expression)
+            self._patch(false_jump)
+            self._expression(expression.else_value)
+            self._patch(end_jump)
         else:
             self._unsupported(expression)
 
