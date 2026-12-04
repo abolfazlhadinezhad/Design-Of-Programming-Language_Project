@@ -6,6 +6,7 @@ from .nodes import (
     And, Assign, Binary, Block, Call, ConditionalExpression, CoreExpression, CoreStatement, Expression, ExpressionStatement, For,
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, MakeReference,
     Print, ReferenceAssign, Return, Statement, TypeAnnotation, Variable, While,
+    ClassDeclaration, FieldAssign, Member, NewObject,
 )
 
 
@@ -26,6 +27,10 @@ class Desugarer:
         return replace(block, statements=self.desugar(block.statements))
 
     def _statement(self, statement: Statement) -> CoreStatement:
+        if isinstance(statement, ClassDeclaration):
+            return replace(statement, methods=[self._statement(method) for method in statement.methods])
+        if isinstance(statement, FieldAssign):
+            return replace(statement, target=self._expression(statement.target), value=self._expression(statement.value))
         if isinstance(statement, For):
             return self._for(statement)
         if isinstance(statement, Block):
@@ -55,6 +60,10 @@ class Desugarer:
         raise ValueError(f"unknown statement node: {type(statement).__name__}")
 
     def _expression(self, expression: Expression) -> CoreExpression:
+        if isinstance(expression, Member):
+            return replace(expression, receiver=self._expression(expression.receiver))
+        if isinstance(expression, NewObject):
+            return replace(expression, arguments=[self._expression(arg) for arg in expression.arguments])
         if isinstance(expression, And):
             return ConditionalExpression(self._expression(expression.left), self._expression(expression.right),
                                          Literal(False, expression.line, expression.column), expression.line, expression.column)

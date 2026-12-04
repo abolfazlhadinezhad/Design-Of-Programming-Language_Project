@@ -1,6 +1,6 @@
 """Static type checks run before the interpreter executes a program."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import cast
 
 from .environment import Environment
@@ -9,6 +9,7 @@ from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
+    ClassDeclaration, FieldAssign, Member, NewObject,
 )
 
 
@@ -28,7 +29,14 @@ class ReferenceType:
     element: "ValueType"
 
 
-ValueType = str | FunctionType | ListType | ReferenceType
+@dataclass(eq=False)
+class ClassType:
+    name: str
+    fields: dict[str, "ValueType"] = field(default_factory=dict)
+    methods: dict[str, FunctionType] = field(default_factory=dict)
+
+
+ValueType = str | FunctionType | ListType | ReferenceType | ClassType
 VOID = "void"
 NEVER = "never"
 MAP_BUILTIN = "map-builtin"
@@ -42,7 +50,9 @@ class ReturnContext:
 
 class TypeChecker:
     def check(self, statements: list[Statement]) -> None:
-        self._check_statements(statements, Environment(), None)
+        self.classes: dict[str, ClassType] = {}
+        self.global_scope = Environment()
+        self._check_statements(statements, self.global_scope, None)
 
     def _check_statements(
         self,
@@ -51,7 +61,15 @@ class TypeChecker:
         returns: ReturnContext | None,
     ) -> None:
         for statement in statements:
-            if isinstance(statement, Let):
+            if isinstance(statement, ClassDeclaration):
+                self._check_class(statement, scope)
+            elif isinstance(statement, FieldAssign):
+                expected = self._member_type(statement.target, scope, field_only=True)
+                actual = self._expression_type(statement.value, scope)
+                self._require_value(actual, statement.line, statement.column, "field assignment")
+                if not self._assignable(expected, actual):
+                    self._error(statement.line, statement.column, "field assignment has incompatible type")
+            elif isinstance(statement, Let):
                 actual = self._expression_type(statement.initializer, scope)
                 self._require_value(actual, statement.line, statement.column, "variable initializer")
                 declared = self._annotation_type(statement.annotation) if statement.annotation else actual
@@ -115,17 +133,25 @@ class TypeChecker:
             else:
                 self._error(statement.line, statement.column, "expected Core AST; run desugaring first")
 
-    def _check_function(self, function: FunctionDeclaration, parent: Environment) -> None:
+    def _signature(self, function: FunctionDeclaration) -> FunctionType:
         parameter_types = tuple(self._annotation_type(param.annotation) for param in function.parameters)
         declared_result = (
             self._annotation_type(function.return_annotation, allow_void=True)
             if function.return_annotation is not None
             else None
         )
-        signature = FunctionType(parameter_types, declared_result)
-        self._define(parent, function.name, signature, function.line, function.column)
+        return FunctionType(parameter_types, declared_result)
+
+    def _check_function(self, function: FunctionDeclaration, parent: Environment,
+                        receiver: ClassType | None = None) -> FunctionType:
+        signature = receiver.methods[function.name] if receiver is not None else self._signature(function)
+        parameter_types, declared_result = signature.parameters, signature.result
+        if receiver is None:
+            self._define(parent, function.name, signature, function.line, function.column)
 
         local = Environment(parent)
+        if receiver is not None:
+            local.define("this", receiver)
         for parameter, parameter_type in zip(function.parameters, parameter_types):
             self._define(local, parameter.name, parameter_type, parameter.line, parameter.column)
 
@@ -150,12 +176,58 @@ class TypeChecker:
 
         if result != VOID and not self._always_returns(function.body.statements):
             self._error(function.line, function.column, f"function '{function.name}' may finish without returning a value")
-        parent.values[function.name].value = FunctionType(parameter_types, result)
+        checked = FunctionType(parameter_types, result)
+        if receiver is not None:
+            receiver.methods[function.name] = checked
+        else:
+            parent.values[function.name].value = checked
+        return checked
+
+    def _check_class(self, declaration: ClassDeclaration, scope: Environment) -> None:
+        if scope is not self.global_scope:
+            self._error(declaration.line, declaration.column, "class declarations must be top-level")
+        if declaration.name in self.classes:
+            self._error(declaration.line, declaration.column, f"duplicate class '{declaration.name}'")
+        info = ClassType(declaration.name)
+        self.classes[declaration.name] = info
+        for member in [*declaration.fields, *declaration.methods]:
+            if member.name in info.fields or member.name in info.methods:
+                self._error(member.line, member.column, f"duplicate member '{member.name}'")
+            if member in declaration.fields:
+                info.fields[member.name] = self._annotation_type(member.annotation)
+            else:
+                signature = self._signature(member)
+                if member.name == "init":
+                    if signature.result not in {None, VOID}:
+                        self._error(member.line, member.column, "init must return void")
+                    signature = FunctionType(signature.parameters, VOID)
+                info.methods[member.name] = signature
+        for method in declaration.methods:
+            self._check_function(method, scope, info)
+
+    def _member_type(self, member: Member, scope: Environment, field_only: bool = False) -> ValueType:
+        receiver = self._expression_type(member.receiver, scope)
+        if not isinstance(receiver, ClassType):
+            self._error(member.line, member.column, "member access requires an object")
+        if member.name in receiver.fields:
+            return receiver.fields[member.name]
+        if not field_only and member.name != "init" and member.name in receiver.methods:
+            return receiver.methods[member.name]
+        self._error(member.line, member.column, f"unknown or inaccessible member '{member.name}' on {receiver.name}")
 
     def _check_block(self, block: Block, parent: Environment, returns: ReturnContext | None) -> None:
         self._check_statements(block.statements, Environment(parent), returns)
 
     def _expression_type(self, expression: Expression, scope: Environment) -> ValueType:
+        if isinstance(expression, Member):
+            return self._member_type(expression, scope)
+        if isinstance(expression, NewObject):
+            info = self.classes.get(expression.name)
+            if info is None:
+                self._error(expression.line, expression.column, f"unknown class '{expression.name}'")
+            self._check_arguments(expression.arguments, info.methods.get("init", FunctionType((), VOID)),
+                                  scope, expression.line, expression.column)
+            return info
         if isinstance(expression, ConditionalExpression):
             condition = self._expression_type(expression.condition, scope)
             if condition != "bool":
@@ -249,15 +321,18 @@ class TypeChecker:
         callee_type = self._expression_type(call.callee, scope)
         if not isinstance(callee_type, FunctionType):
             self._error(call.line, call.column, f"{self._show(callee_type)} is not callable")
-        if callee_type.result is None:
-            self._error(call.line, call.column, "recursive functions without a return annotation need an explicit result type")
-        if len(call.arguments) != len(callee_type.parameters):
+        return self._check_arguments(call.arguments, callee_type, scope, call.line, call.column)
+
+    def _check_arguments(self, arguments: list[Expression], signature: FunctionType,
+                         scope: Environment, line: int, column: int) -> ValueType:
+        if signature.result is None:
+            self._error(line, column, "recursive or forward calls need an explicit result type")
+        if len(arguments) != len(signature.parameters):
             self._error(
-                call.line,
-                call.column,
-                f"function expects {len(callee_type.parameters)} arguments but received {len(call.arguments)}",
+                line, column,
+                f"function expects {len(signature.parameters)} arguments but received {len(arguments)}",
             )
-        for index, (argument, expected) in enumerate(zip(call.arguments, callee_type.parameters), 1):
+        for index, (argument, expected) in enumerate(zip(arguments, signature.parameters), 1):
             actual = self._expression_type(argument, scope)
             self._require_value(actual, argument.line, argument.column, f"argument {index}")
             if not self._assignable(expected, actual):
@@ -266,9 +341,11 @@ class TypeChecker:
                     argument.column,
                     f"argument {index} expects {self._show(expected)} but received {self._show(actual)}",
                 )
-        return callee_type.result
+        return signature.result
 
     def _annotation_type(self, annotation: TypeAnnotation, allow_void: bool = False) -> ValueType:
+        if annotation.name in self.classes:
+            return self.classes[annotation.name]
         if annotation.name == "ref" and annotation.element is not None:
             return ReferenceType(self._annotation_type(annotation.element))
         if annotation.name in PRIMITIVES or (allow_void and annotation.name == VOID):
@@ -331,6 +408,8 @@ class TypeChecker:
 
     @staticmethod
     def _show(value_type: ValueType) -> str:
+        if isinstance(value_type, ClassType):
+            return value_type.name
         if isinstance(value_type, ReferenceType):
             return f"ref[{TypeChecker._show(value_type.element)}]"
         if isinstance(value_type, ListType):

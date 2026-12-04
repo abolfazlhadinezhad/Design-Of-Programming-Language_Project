@@ -1,15 +1,16 @@
-"""Tree-walk interpreter for type-checked Phase 01 and 02 NITLang programs."""
+"""Tree-walk interpreter for type-checked NITLang core programs."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from .environment import Environment
 from .errors import RuntimeError
-from .memory import Reference
+from .memory import Cell, Reference
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement,
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
     Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
+    ClassDeclaration, FieldAssign, Member, NewObject,
 )
 
 
@@ -18,6 +19,22 @@ class FunctionValue:
     parameters: list[Parameter]
     body: Block | Expression
     closure: Environment
+
+
+@dataclass(eq=False)
+class ClassValue:
+    name: str
+    fields: list[str]
+    methods: dict[str, FunctionValue]
+
+
+@dataclass(eq=False)
+class Instance:
+    klass: ClassValue
+    fields: dict[str, Cell]
+
+
+_UNINITIALIZED = object()
 
 
 class _BuiltinMap:
@@ -37,6 +54,7 @@ class Interpreter:
         self.output = output or print
 
     def run(self, statements: list[Statement]) -> None:
+        self.classes: dict[str, ClassValue] = {}
         scope = Environment()
         try:
             for statement in statements:
@@ -45,7 +63,16 @@ class Interpreter:
             raise RuntimeError("maximum call depth exceeded") from None
 
     def _execute(self, statement: Statement, scope: Environment) -> None:
-        if isinstance(statement, Let):
+        if isinstance(statement, ClassDeclaration):
+            methods = {method.name: FunctionValue(method.parameters, method.body, scope.capture())
+                       for method in statement.methods}
+            self.classes[statement.name] = ClassValue(statement.name, [f.name for f in statement.fields], methods)
+        elif isinstance(statement, FieldAssign):
+            receiver = self._instance(self._evaluate(statement.target.receiver, scope), statement.line, statement.column)
+            if statement.target.name not in receiver.fields:
+                raise RuntimeError(f"unknown field '{statement.target.name}'", statement.line, statement.column)
+            receiver.fields[statement.target.name].value = self._evaluate(statement.value, scope)
+        elif isinstance(statement, Let):
             scope.define(statement.name, self._evaluate(statement.initializer, scope))
         elif isinstance(statement, Assign):
             value = self._evaluate(statement.value, scope)
@@ -87,6 +114,27 @@ class Interpreter:
             self._execute(statement, scope)
 
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
+        if isinstance(expression, NewObject):
+            klass = self.classes.get(expression.name)
+            if klass is None:
+                raise RuntimeError(f"unknown class '{expression.name}'", expression.line, expression.column)
+            arguments = [self._evaluate(arg, scope) for arg in expression.arguments]
+            instance = Instance(klass, {name: Cell(_UNINITIALIZED) for name in klass.fields})
+            if "init" in klass.methods:
+                self._call(self._bind(klass.methods["init"], instance), arguments, expression.line, expression.column)
+            elif arguments:
+                raise RuntimeError("default initializer expects no arguments", expression.line, expression.column)
+            return instance
+        if isinstance(expression, Member):
+            receiver = self._instance(self._evaluate(expression.receiver, scope), expression.line, expression.column)
+            if expression.name in receiver.fields:
+                value = receiver.fields[expression.name].value
+                if value is _UNINITIALIZED:
+                    raise RuntimeError(f"field '{expression.name}' is uninitialized", expression.line, expression.column)
+                return value
+            if expression.name != "init" and expression.name in receiver.klass.methods:
+                return self._bind(receiver.klass.methods[expression.name], receiver)
+            raise RuntimeError(f"unknown or inaccessible member '{expression.name}'", expression.line, expression.column)
         if isinstance(expression, ConditionalExpression):
             branch = expression.then_value if self._evaluate(expression.condition, scope) else expression.else_value
             return self._evaluate(branch, scope)
@@ -145,6 +193,18 @@ class Interpreter:
             return left >= right
         raise RuntimeError(f"unsupported operator '{operator}'", expression.line, expression.column)
 
+    @staticmethod
+    def _instance(value: object, line: int, column: int) -> Instance:
+        if not isinstance(value, Instance):
+            raise RuntimeError("member access requires an object", line, column)
+        return value
+
+    @staticmethod
+    def _bind(method: FunctionValue, instance: Instance) -> FunctionValue:
+        local = Environment(method.closure)
+        local.define("this", instance)
+        return FunctionValue(method.parameters, method.body, local)
+
     def _call(self, callee: object, arguments: list[object], line: int, column: int) -> object:
         if callee is _MAP:
             if len(arguments) != 2:
@@ -175,6 +235,8 @@ class Interpreter:
 
     @staticmethod
     def _format(value: object) -> str:
+        if isinstance(value, Instance):
+            return f"<{value.klass.name} object>"
         if isinstance(value, Reference):
             return "<reference>"
         if type(value) is bool:

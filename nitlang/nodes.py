@@ -91,7 +91,23 @@ class And:
     column: int
 
 
-CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression
+@dataclass
+class Member:
+    receiver: Expression
+    name: str
+    line: int
+    column: int
+
+
+@dataclass
+class NewObject:
+    name: str
+    arguments: list[Expression]
+    line: int
+    column: int
+
+
+CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression | Member | NewObject
 Expression = CoreExpression | And
 
 
@@ -185,5 +201,30 @@ class For:
     column: int
 
 
-CoreStatement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While
+@dataclass
+class FieldDeclaration:
+    name: str
+    annotation: TypeAnnotation
+    line: int
+    column: int
+
+
+@dataclass
+class ClassDeclaration:
+    name: str
+    fields: list[FieldDeclaration]
+    methods: list[FunctionDeclaration]
+    line: int
+    column: int
+
+
+@dataclass
+class FieldAssign:
+    target: Member
+    value: Expression
+    line: int
+    column: int
+
+
+CoreStatement = Let | Assign | ReferenceAssign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While | ClassDeclaration | FieldAssign
 Statement = CoreStatement | For

@@ -6,6 +6,7 @@ from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For, And,
+    ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
 )
 
 
@@ -25,6 +26,8 @@ class Parser:
         return statements
 
     def _statement(self) -> Statement:
+        if self._match("CLASS"):
+            return self._class(self._previous())
         if self._match("LET"):
             return self._let(self._previous())
         if self._match("FUNC"):
@@ -48,10 +51,15 @@ class Parser:
             return Assign(name.lexeme, self._expression(), name.line, name.column)
         token = self._peek()
         expression = self._expression()
+        if self._match("EQUAL"):
+            if not isinstance(expression, Member):
+                self._error(token, "assignment requires a variable or field")
+            self._skip_newlines()
+            return FieldAssign(expression, self._expression(), token.line, token.column)
         if self._match("COLON_EQUAL"):
             self._skip_newlines()
             return ReferenceAssign(expression, self._expression(), token.line, token.column)
-        if isinstance(expression, Call):
+        if isinstance(expression, (Call, NewObject)):
             return ExpressionStatement(expression, token.line, token.column)
         self._error(token, "only function calls may be used as expression statements")
 
@@ -72,6 +80,27 @@ class Parser:
         self._consume("EQUAL", "expected '=' before the function body")
         body = self._required_block("expected a block as the function body")
         return FunctionDeclaration(name.lexeme, parameters, return_annotation, body, keyword.line, keyword.column)
+
+    def _class(self, keyword: Token) -> ClassDeclaration:
+        name = self._consume("IDENTIFIER", "expected a class name")
+        self._skip_newlines()
+        self._consume("LEFT_BRACE", "expected '{' after the class name")
+        fields, methods = [], []
+        self._skip_newlines()
+        while not self._check("RIGHT_BRACE") and not self._check("EOF"):
+            if self._match("LET"):
+                field = self._consume("IDENTIFIER", "expected a field name")
+                self._consume("COLON", "expected a type annotation for the field")
+                fields.append(FieldDeclaration(field.lexeme, self._type_annotation(), field.line, field.column))
+            elif self._match("FUNC"):
+                methods.append(self._function(self._previous()))
+            else:
+                self._error(self._peek(), "class bodies contain typed fields and methods")
+            if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
+                self._error(self._peek(), "expected a newline between class members")
+            self._skip_newlines()
+        self._consume("RIGHT_BRACE", "expected '}' after class members")
+        return ClassDeclaration(name.lexeme, fields, methods, keyword.line, keyword.column)
 
     def _return(self, keyword: Token) -> Return:
         if self._check("NEWLINE") or self._check("RIGHT_BRACE") or self._check("EOF"):
@@ -101,6 +130,8 @@ class Parser:
         return None
 
     def _type_annotation(self) -> TypeAnnotation:
+        if self._match("IDENTIFIER"):
+            return TypeAnnotation(self._previous().lexeme, [])
         if self._match("REF"):
             self._consume("LEFT_BRACKET", "expected '[' after reference type")
             element = self._type_annotation()
@@ -239,9 +270,14 @@ class Parser:
         if self._match("INTEGER", "STRING", "BOOLEAN"):
             token = self._previous()
             expression = Literal(token.value, token.line, token.column)
-        elif self._match("IDENTIFIER", "MAP"):
+        elif self._match("IDENTIFIER", "MAP", "THIS"):
             token = self._previous()
             expression = Variable(token.lexeme, token.line, token.column)
+        elif self._match("NEW"):
+            token = self._previous()
+            name = self._consume("IDENTIFIER", "expected a class name after 'new'")
+            self._consume("LEFT_PAREN", "expected '(' before constructor arguments")
+            expression = NewObject(name.lexeme, self._arguments(), token.line, token.column)
         elif self._match("LAMBDA"):
             token = self._previous()
             parameters = self._parameters()
@@ -261,20 +297,29 @@ class Parser:
         return self._postfix(expression)
 
     def _postfix(self, expression: Expression) -> Expression:
-        while self._match("LEFT_PAREN"):
-            opening = self._previous()
-            arguments: list[Expression] = []
-            self._skip_newlines()
-            if not self._check("RIGHT_PAREN"):
-                while True:
-                    arguments.append(self._expression())
-                    self._skip_newlines()
-                    if not self._match("COMMA"):
-                        break
-                    self._skip_newlines()
-            self._consume("RIGHT_PAREN", "expected ')' after arguments")
-            expression = Call(expression, arguments, opening.line, opening.column)
+        while True:
+            if self._match("DOT"):
+                name = self._consume("IDENTIFIER", "expected a member name after '.'")
+                expression = Member(expression, name.lexeme, name.line, name.column)
+            elif self._match("LEFT_PAREN"):
+                opening = self._previous()
+                expression = Call(expression, self._arguments(), opening.line, opening.column)
+            else:
+                break
         return expression
+
+    def _arguments(self) -> list[Expression]:
+        arguments: list[Expression] = []
+        self._skip_newlines()
+        if not self._check("RIGHT_PAREN"):
+            while True:
+                arguments.append(self._expression())
+                self._skip_newlines()
+                if not self._match("COMMA"):
+                    break
+                self._skip_newlines()
+        self._consume("RIGHT_PAREN", "expected ')' after arguments")
+        return arguments
 
     def _list_literal(self, opening: Token) -> ListLiteral:
         elements: list[Expression] = []

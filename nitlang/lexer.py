@@ -15,6 +15,9 @@ class Token:
 
 
 KEYWORDS = {
+    "class": "CLASS",
+    "new": "NEW",
+    "this": "THIS",
     "let": "LET",
     "ref": "REF",
     "for": "FOR",
@@ -42,6 +45,7 @@ KEYWORDS = {
 }
 
 SINGLE_CHAR_TOKENS = {
+    ".": "DOT",
     "+": "PLUS",
     "-": "MINUS",
     "*": "STAR",
