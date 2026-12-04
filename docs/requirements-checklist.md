@@ -1,7 +1,8 @@
 # NITLang requirements traceability checklist
 
 مرجع: `docs/PROJECT.pdf`، صفحات ۲ تا ۱۶. این checklist پس از بررسی
-کد، اجرای تست‌های واقعی و اجرای نمونه‌ها در فاز ششم تهیه شده است.
+کد، اجرای تست‌های واقعی و اجرای نمونه‌ها در فاز ششم تهیه و در تحویل
+نهایی با اسناد semantics، Hoare و PDF واقعی بازبینی شده است.
 وجود کد یا یک توضیح نظری به‌تنهایی به‌معنای Completed نیست.
 
 وضعیت‌ها:
@@ -83,23 +84,23 @@
 | ترکیب featureها و داده/نام‌های متفاوت؛ ص۱۶ | Verified for tested programs | `tests/test_integration.py` | `tests.test_integration.IntegrationTests.test_inheritance_exception_and_match_with_different_class_names` | `examples/12_integration.nit` | موفقیت تست، تضمین تمام برنامه‌های دیده‌نشده نیست |
 | اجرا از پیاده‌سازی واقعی، بدون hard-code خروجی؛ ص۱۴،۱۶ | Verified for tested paths | `nitlang/interpreter.py`, `nitlang/vm.py` | `tests.test_vm.VirtualMachineTests.test_vm_never_calls_tree_walk_interpreter` | `examples/13_pdf_examples.nit`, `examples/14_vm_integration.nit` | expected output داخل تست مجاز است؛ engine مقادیر را واقعاً محاسبه می‌کند |
 
-## الزامات مستنداتی، گروه و تحویل که نباید Completed اعلام شوند
+## اسناد نهایی، گروه و الزامات انسانی
 
 | Requirement / PDF page | Status | Code / document evidence | Related test | Executable sample | Limitation / remaining work |
 | --- | --- | --- | --- | --- | --- |
-| Operational Semantics: arithmetic؛ ص۱۲ | Pending | رفتار اجرایی در `nitlang/interpreter.py`؛ قواعد رسمی مستند نشده | — | `examples/10_vm_trace.nit` | اجرای نمونه و trace، جای قاعدهٔ رسمی را نمی‌گیرد |
-| Operational Semantics: variable lookup؛ ص۱۲ | Pending | `nitlang/environment.py` پیاده‌سازی است، نه ارائهٔ قواعد semantics | — | `examples/04_references.nit` | لازم است قاعدهٔ رسمی lookup نوشته و توضیح داده شود |
-| Operational Semantics: conditional؛ ص۱۲ | Pending | `nitlang/interpreter.py`؛ سند formal موجود نیست | — | `examples/09_vm.nit` | هنوز ارائهٔ رسمی انجام نشده |
-| Operational Semantics: function call؛ ص۱۲ | Pending | `nitlang/interpreter.py`؛ مدل call توضیح غیررسمی دارد | — | `examples/02_functions.nit` | توضیح معماری معادل قواعد formal نیست |
-| حداقل یک Denotational Semantics؛ ص۱۲ | Pending | سند تعریف denotation موجود نیست | — | — | هنوز باید تهیه شود |
-| Hoare Logic: برنامهٔ assignment، pre/post و استدلال؛ ص۱۲ | Pending | proof مستند موجود نیست | — | — | تست assignment، proof نیست |
-| Hoare Logic: conditional/loop، pre/post و استدلال؛ ص۱۲ | Pending | proof مستند موجود نیست | — | — | تست loop، proof نیست |
-| source، tests، samples و README برای تحویل؛ ص۱۴ | Present / final packaging pending | `README.md`, `nitlang/__main__.py`, `tests/test_integration.py` | `tests.test_integration.PDFAndIntegrationCLITests.test_phase_six_examples_run_through_the_real_cli` | `examples/13_pdf_examples.nit` | sourceها tracked هستند؛ PDF و font از قبل untracked مانده‌اند؛ بسته‌بندی نهایی انجام نشده |
-| گزارش کامل پروژه با تمام موضوعات؛ ص۱۴ | Partial | README، language-spec، bytecode و گزارش‌های فازها موجودند | — | — | Formal Semantics، Hoare و گزارش نهایی یکپارچه/PDF کامل نشده‌اند |
+| Operational Semantics: arithmetic؛ ص۱۲ | Documented; example verified | `docs/formal-semantics.md`, `nitlang/interpreter.py` | `tests.test_final_examples.FinalExampleTests.test_semantics_examples` | `examples/17_semantics.nit` | قواعد ترتیب چپ/راست، effect store و truncation؛ نه اثبات کل engine |
+| Operational Semantics: variable lookup؛ ص۱۲ | Documented; example verified | `docs/formal-semantics.md`, `nitlang/environment.py` | `tests.test_final_examples.FinalExampleTests.test_semantics_examples` | `examples/17_semantics.nit` | rho نام به Cell؛ sigma محتوای Cell؛ lexical lookup |
+| Operational Semantics: conditional؛ ص۱۲ | Documented; example verified | `docs/formal-semantics.md`, `nitlang/interpreter.py` | `tests.test_final_examples.FinalExampleTests.test_semantics_examples` | `examples/17_semantics.nit` | هر دو قانون true/false و حالت بدون else؛ branch انتخابی |
+| Operational Semantics: function call؛ ص۱۲ | Documented; example verified | `docs/formal-semantics.md`, `nitlang/interpreter.py` | `tests.test_final_examples.FinalExampleTests.test_semantics_examples` | `examples/17_semantics.nit` | callee/args در caller و body در child محیط تعریف؛ fresh parameter Cells |
+| حداقل یک Denotational Semantics؛ ص۱۲ | Documented; example verified | `docs/formal-semantics.md` | `tests.test_final_examples.FinalExampleTests.test_semantics_examples` | `examples/17_semantics.nit` | فقط subset خالص؛ به call/IO/mutation تعمیم داده نشده |
+| Hoare Logic: assignment؛ ص۱۲ | Documented; program verified | `docs/hoare-logic.md` | `tests.test_final_examples.FinalExampleTests.test_assignment_with_varied_initial_states` | `examples/15_hoare_assignment.nit` | pre/program/post و قاعدهٔ substitution؛ proof دستی، نه test به‌جای proof |
+| Hoare Logic: loop؛ ص۱۲ | Documented; program verified | `docs/hoare-logic.md` | `tests.test_final_examples.FinalExampleTests.test_loop_example_and_boundaries` | `examples/16_hoare_loop.nit` | invariant، حفظ، خروج و variant برای خاتمه؛ n صحیح نامنفی |
+| source، tests، samples و README؛ ص۱۴ | Prepared and verified | `README.md`, `nitlang/__main__.py`, `docs/figures/verification.json` | `tests.test_final_examples.FinalExampleTests.test_assignment_example` | `examples/13_pdf_examples.nit` | فایل خام فونت و صورت‌پروژه محلی/ignored باقی‌اند؛ حذف نشده‌اند |
+| گزارش کامل پروژه؛ ص۱۴ | Generated and reviewed | `docs/report.pdf`, `docs/report-source.html`, `docs/figures/report-qa.json` | — | `examples/17_semantics.nit` | ۲۴ صفحهٔ A4 رندر/بازبینی؛ مشخصات دانشجو خالی و گروه فرضی؛ PDF عمومی outlined است |
 | فایل CONTRIBUTIONS و سهم اعضا؛ ص۱۴–۱۵ | Conditional | فایل موجود نیست و نام/سهم عضوها معلوم نیست | — | — | تحت فرض فردی لازم نیست؛ اگر دونفره باشد باید اطلاعات واقعی ثبت شود |
 | گروه حداکثر دو نفر و انتخاب individual/2-person؛ ص۲،۱۵ | Unconfirmed / assumed individual | اطلاعات قطعی گروه در مخزن پیدا نشد | — | — | از تعداد commit یا ابزارهای AI، تعداد اعضا استنتاج نشده |
 | مسئولیت مشترک و تسلط اعضا در گروه دونفره؛ ص۲،۱۵ | Human review / conditional | گزارش‌های فازها می‌توانند کمک آموزشی باشند | — | — | قابل تأیید با تست خودکار نیست |
-| ارائهٔ حضوری، تسلط بر کد و پرسش‌وپاسخ؛ ص۱۵–۱۶ | Human review / pending | توضیح طراحی در `docs/language-spec.md` و گزارش‌های فازها | — | — | هیچ ارائه/تسلط انسانی توسط agent تأیید نشده |
+| ارائهٔ حضوری، تسلط بر کد و پرسش‌وپاسخ؛ ص۱۵–۱۶ | Human review / pending | `docs/presentation-guide.md`, `docs/language-spec.md` | — | — | راهنمای تمرین آماده؛ هیچ ارائه/تسلط انسانی توسط agent تأیید نشده |
 | اجرای test caseهای دیده‌نشده بدون تغییر؛ ص۱۶ | Human review; integration evidence present | `tests/test_integration.py` | `tests.test_integration.IntegrationTests.test_closures_locals_and_reference_mutation_with_varied_inputs` | `examples/12_integration.nit` | تست‌های متنوع کمک می‌کنند؛ نتیجهٔ ارائهٔ آینده معلوم نیست |
 | مسئولیت کد و رعایت ضوابط منابع/AI؛ ص۱۶ | Human responsibility | کد و توضیحات قابل مطالعه‌اند؛ ادعای تسلط/اصالت اثبات‌نشده نشده | — | — | دانشجو باید کد را بفهمد؛ طبق PDF استفاده از AI در ارائه مجاز نیست |
 
@@ -108,7 +109,9 @@ Lazy Evaluation، Type Inference پیشرفته، GC، CPS، Generics و Generat
 در این فاز انتخاب نشده‌اند. استنتاج ساختاری سادهٔ قبلی، به‌عنوان یک
 extension دوم شمرده نشده است.
 
-نتیجه: قابلیت‌های runtime و extension فردیِ ذکرشده شواهد اجرایی دارند؛
-**کل پروژهٔ PDF هنوز Completed نیست**. قواعد Formal Semantics،
-Hoare Logic، تعیین قطعی گروه و تحویل/ارائهٔ نهایی موارد باز هستند.
-ساخت گزارش PDF و push نهایی عمداً در این فاز انجام نشده‌اند.
+نتیجه: قابلیت‌های runtime، extension فردی و اسناد الزامی semantics،
+Hoare و گزارش، شواهد واقعی دارند و برای تحویل فنی آماده‌اند. وضعیت
+گروه همچنان فرضی است؛ اگر دونفره باشد extension دوم و CONTRIBUTIONS
+لازم می‌شود. مشخصات جلد و ارائهٔ انسانی توسط دانشجو تکمیل/تأیید می‌شوند.
+وضعیت push با مقایسهٔ SHA محلی و origin/main در خلاصهٔ تحویل نهایی
+اعلام می‌شود؛ وجود این checklist به‌تنهایی اثبات push یا تسلط انسانی نیست.

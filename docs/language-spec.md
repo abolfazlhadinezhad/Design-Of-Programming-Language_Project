@@ -1,6 +1,6 @@
-# NITLang language specification — Phases 01–06
+# NITLang language specification — Final implementation
 
-This document describes the implemented subset of `docs/PROJECT.pdf`. The PDF remains authoritative for the complete course project. Phase 05 added the required bytecode VM subset; Phase 06 adds literal Pattern Matching as the selected advanced extension and integration coverage. Formal semantics and Hoare-logic documentation remain pending, as recorded in the requirements checklist.
+This document describes the implemented subset of the locally supplied `docs/PROJECT.pdf`. The PDF remains authoritative for the course project. The required bytecode subset and literal Pattern Matching extension are implemented. Final [formal semantics](formal-semantics.md), [Hoare logic](hoare-logic.md), and the [Persian academic report](report.pdf) document the actual behavior and limitations. Group size remains unconfirmed and assumed individual.
 
 ## Running programs
 
@@ -515,7 +515,7 @@ which permits annotated self-recursion. Declarations are checked in source order
 forward references and mutually recursive declarations are not supported.
 
 Phase 05 added only the required bytecode subset. Phase 06 adds Pattern Matching;
-formal-semantics and Hoare-logic work are still pending. The explicit
+formal-semantics and Hoare-logic documentation are now provided separately. The explicit
 Phase 04 request included exceptions along with OOP. No metaclasses, access
 modifiers, interfaces, abstract classes, multiple inheritance, or extra object
 features are implemented. Function type inference is structural, not Hindley–Milner;
