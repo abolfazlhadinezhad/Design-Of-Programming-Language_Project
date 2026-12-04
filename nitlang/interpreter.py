@@ -9,7 +9,7 @@ from .memory import Reference
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement,
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
-    Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign,
+    Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
 )
 
 
@@ -87,6 +87,9 @@ class Interpreter:
             self._execute(statement, scope)
 
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
+        if isinstance(expression, ConditionalExpression):
+            branch = expression.then_value if self._evaluate(expression.condition, scope) else expression.else_value
+            return self._evaluate(branch, scope)
         if isinstance(expression, MakeReference):
             if not isinstance(expression.target, Variable):
                 raise RuntimeError("ref requires a variable", expression.line, expression.column)
@@ -112,6 +115,8 @@ class Interpreter:
             arguments = [self._evaluate(argument, scope) for argument in expression.arguments]
             return self._call(callee, arguments, expression.line, expression.column)
 
+        if not isinstance(expression, Binary):
+            raise RuntimeError("expected Core AST; run desugaring first", expression.line, expression.column)
         left = self._evaluate(expression.left, scope)
         right = self._evaluate(expression.right, scope)
         operator = expression.operator

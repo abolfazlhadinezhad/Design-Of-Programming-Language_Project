@@ -5,7 +5,7 @@ from .lexer import Token
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
-    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For,
+    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For, And,
 )
 
 
@@ -186,7 +186,12 @@ class Parser:
         return Block(statements, opening.line, opening.column)
 
     def _expression(self):
-        return self._equality()
+        expression = self._equality()
+        while self._match("AND"):
+            operator = self._previous()
+            self._skip_newlines()
+            expression = And(expression, self._equality(), operator.line, operator.column)
+        return expression
 
     def _equality(self):
         expression = self._comparison()

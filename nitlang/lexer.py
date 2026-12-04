@@ -20,6 +20,7 @@ KEYWORDS = {
     "for": "FOR",
     "in": "IN",
     "range": "RANGE",
+    "and": "AND",
     "func": "FUNC",
     "return": "RETURN",
     "lambda": "LAMBDA",

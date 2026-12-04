@@ -74,8 +74,25 @@ class MakeReference:
     column: int
 
 
-CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference
-Expression = CoreExpression
+@dataclass
+class ConditionalExpression:
+    condition: Expression
+    then_value: Expression
+    else_value: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class And:
+    left: Expression
+    right: Expression
+    line: int
+    column: int
+
+
+CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression
+Expression = CoreExpression | And
 
 
 @dataclass

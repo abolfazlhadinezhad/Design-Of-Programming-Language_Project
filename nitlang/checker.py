@@ -8,7 +8,7 @@ from .errors import TypeError
 from .nodes import (
     Assign, Binary, Block, Call, Expression, ExpressionStatement, FunctionDeclaration,
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
-    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign,
+    TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
 )
 
 
@@ -156,6 +156,15 @@ class TypeChecker:
         self._check_statements(block.statements, Environment(parent), returns)
 
     def _expression_type(self, expression: Expression, scope: Environment) -> ValueType:
+        if isinstance(expression, ConditionalExpression):
+            condition = self._expression_type(expression.condition, scope)
+            if condition != "bool":
+                self._error(expression.line, expression.column, "conditional expression condition must be bool")
+            then_type = self._expression_type(expression.then_value, scope)
+            else_type = self._expression_type(expression.else_value, scope)
+            self._require_value(then_type, expression.line, expression.column, "conditional result")
+            self._require_value(else_type, expression.line, expression.column, "conditional result")
+            return self._join(then_type, else_type, expression.line, expression.column, "conditional branches")
         if isinstance(expression, MakeReference):
             if not isinstance(expression.target, Variable):
                 self._error(expression.line, expression.column, "ref requires a variable, not a temporary value")
@@ -196,6 +205,8 @@ class TypeChecker:
         if isinstance(expression, Call):
             return self._call_type(expression, scope)
 
+        if not isinstance(expression, Binary):
+            self._error(expression.line, expression.column, "expected Core AST; run desugaring first")
         left_type = self._expression_type(expression.left, scope)
         right_type = self._expression_type(expression.right, scope)
         operator = expression.operator

@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from .nodes import (
-    Assign, Binary, Block, Call, CoreExpression, CoreStatement, Expression, ExpressionStatement, For,
+    And, Assign, Binary, Block, Call, ConditionalExpression, CoreExpression, CoreStatement, Expression, ExpressionStatement, For,
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, MakeReference,
     Print, ReferenceAssign, Return, Statement, TypeAnnotation, Variable, While,
 )
@@ -55,6 +55,13 @@ class Desugarer:
         raise ValueError(f"unknown statement node: {type(statement).__name__}")
 
     def _expression(self, expression: Expression) -> CoreExpression:
+        if isinstance(expression, And):
+            return ConditionalExpression(self._expression(expression.left), self._expression(expression.right),
+                                         Literal(False, expression.line, expression.column), expression.line, expression.column)
+        if isinstance(expression, ConditionalExpression):
+            return replace(expression, condition=self._expression(expression.condition),
+                           then_value=self._expression(expression.then_value),
+                           else_value=self._expression(expression.else_value))
         if isinstance(expression, (Literal, Variable)):
             return expression
         if isinstance(expression, Binary):

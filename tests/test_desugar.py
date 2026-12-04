@@ -6,7 +6,7 @@ from nitlang.desugar import Desugarer
 from nitlang.errors import RuntimeError, SyntaxError, TypeError
 from nitlang.interpreter import Interpreter
 from nitlang.lexer import Lexer
-from nitlang.nodes import Assign, Block, For, Let, While
+from nitlang.nodes import And, Assign, Block, ConditionalExpression, For, Let, Literal, While
 from nitlang.parser import Parser
 from tests.support import execute, prepare
 
@@ -113,6 +113,85 @@ class ForDesugaringTests(unittest.TestCase):
 
     def test_core_consumers_reject_surface_for_instead_of_executing_it(self):
         surface = parse('for i in range(0, 1) {}')
+        with self.assertRaisesRegex(TypeError, 'Core AST'):
+            TypeChecker().check(surface)
+        with self.assertRaisesRegex(RuntimeError, 'Core AST'):
+            Interpreter().run(surface)
+
+
+class AndDesugaringTests(unittest.TestCase):
+    def test_boolean_truth_table(self):
+        self.assertEqual(execute(
+            'print(false and false)\nprint(false and true)\n'
+            'print(true and false)\nprint(true and true)'
+        ), ['false', 'false', 'false', 'true'])
+
+    def test_false_left_operand_skips_division_by_zero(self):
+        self.assertEqual(execute('print(false and (10 / 0 == 1))'), ['false'])
+        with self.assertRaisesRegex(RuntimeError, 'division by zero'):
+            execute('print(true and (10 / 0 == 1))')
+
+    def test_operands_run_at_most_once_in_order_and_chain_short_circuits(self):
+        self.assertEqual(execute(
+            'func mark(label:string, value:bool):bool = { print(label)\nreturn value }\n'
+            'print(mark("left", true) and mark("right", false) and mark("skipped", true))\n'
+            'print(mark("only", false) and mark("also skipped", true))'
+        ), ['left', 'right', 'false', 'only', 'false'])
+
+    def test_and_has_lower_precedence_than_comparisons(self):
+        self.assertEqual(execute('print(1 < 2 and 3 == 3)\nprint(true and false == false)'),
+                         ['true', 'true'])
+
+    def test_both_operand_types_checked_even_when_unreachable(self):
+        cases = ['false and 1', '1 and true', 'false and missing',
+                 'false and (1 + "x" == 2)', 'true and [true]',
+                 'false and ref x']
+        for expression in cases:
+            with self.subTest(expression=expression), self.assertRaises(TypeError):
+                prepare('let x = 1\nprint(' + expression + ')')
+
+    def test_void_rhs_rejected_even_when_short_circuited(self):
+        with self.assertRaises(TypeError):
+            prepare('func effect() = {}\nprint(false and effect())')
+
+    def test_lowering_descends_into_lambda_lists_calls_and_assignments(self):
+        self.assertEqual(execute(
+            'func both(x:bool):bool = { return x and true }\n'
+            'let f = lambda (x:bool) -> x and both(true)\n'
+            'let result = true\nresult = false and both(true)\n'
+            'let r = ref result\nr := true and f(true)\n'
+            'print([f(true and true), result, false and both(true)])'
+        ), ['[true, true, false]'])
+
+    def test_and_in_loop_conditions_and_range_bounds(self):
+        self.assertEqual(execute(
+            'let i = 0\nwhile i < 2 and true do { print(i)\ni = i + 1 }\n'
+            'func bound(b:bool):int = { if b then { return 2 } else { return 0 } }\n'
+            'for j in range(0, bound(true and true)) { if j == 0 and true then { print(j) } }'
+        ), ['0', '1', '0'])
+
+    def test_short_circuit_suppresses_reference_mutation(self):
+        self.assertEqual(execute(
+            'let a = 0\nfunc change(r:ref[int]):bool = { r := 20\nreturn true }\n'
+            'print(false and change(ref a))\nprint(a)\n'
+            'print(true and change(ref a))\nprint(a)'
+        ), ['false', '0', 'true', '20'])
+
+    def test_and_becomes_conditional_core_without_surface_nodes(self):
+        surface = parse('for i in range(0, 1) { print(true and (false and true)) }')
+        core = Desugarer().desugar(surface)
+        self.assertTrue(any(isinstance(node, And) for node in walk(surface)))
+        self.assertFalse(any(isinstance(node, (For, And)) for node in walk(core)))
+        conditionals = [node for node in walk(core) if isinstance(node, ConditionalExpression)]
+        self.assertEqual(len(conditionals), 2)
+        original_and = surface[0].body.statements[0].value
+        self.assertEqual(conditionals[0].else_value,
+                         Literal(False, original_and.line, original_and.column))
+        self.assertEqual(Desugarer().desugar(core), core)
+        TypeChecker().check(core)
+
+    def test_core_consumers_reject_surface_and(self):
+        surface = parse('print(false and true)')
         with self.assertRaisesRegex(TypeError, 'Core AST'):
             TypeChecker().check(surface)
         with self.assertRaisesRegex(RuntimeError, 'Core AST'):
