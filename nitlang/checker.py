@@ -10,7 +10,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch,
+    Throw, TryCatch, Match,
 )
 
 
@@ -248,6 +248,27 @@ class TypeChecker:
         self._check_statements(block.statements, Environment(parent), returns)
 
     def _expression_type(self, expression: Expression, scope: Environment) -> ValueType:
+        if isinstance(expression, Match):
+            subject_type = self._expression_type(expression.subject, scope)
+            if subject_type not in PRIMITIVES:
+                self._error(expression.line, expression.column, "match subject must be int, bool, or string")
+            if not expression.arms or expression.arms[-1].pattern is not None:
+                self._error(expression.line, expression.column, "match requires a final wildcard arm")
+            branch_types = []
+            for index, arm in enumerate(expression.arms):
+                if arm.pattern is None:
+                    if index != len(expression.arms) - 1:
+                        self._error(arm.line, arm.column, "wildcard must appear only as the final arm")
+                elif self._expression_type(arm.pattern, scope) != subject_type:
+                    self._error(arm.line, arm.column, "pattern type must match the subject type")
+                # Even duplicate/unreachable arms must be well typed before execution.
+                branch_type = self._expression_type(arm.body, scope)
+                self._require_value(branch_type, arm.line, arm.column, "match arm result")
+                branch_types.append(branch_type)
+            result = branch_types[0]
+            for arm, actual in zip(expression.arms[1:], branch_types[1:]):
+                result = self._join(result, actual, arm.line, arm.column, "match arm results")
+            return result
         if isinstance(expression, Member):
             return self._member_type(expression, scope)
         if isinstance(expression, NewObject):

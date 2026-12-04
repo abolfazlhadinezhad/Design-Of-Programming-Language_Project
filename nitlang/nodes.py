@@ -109,6 +109,7 @@ class NewObject:
 
 @dataclass
 class MatchArm:
+    # None is the wildcard; literal patterns introduce no bindings.
     pattern: Literal | None
     body: Expression
     line: int

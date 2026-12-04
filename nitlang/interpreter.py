@@ -11,7 +11,7 @@ from .nodes import (
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
     Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch,
+    Throw, TryCatch, Match,
 )
 
 
@@ -143,6 +143,15 @@ class Interpreter:
             self._execute(statement, scope)
 
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
+        if isinstance(expression, Match):
+            # Keep the subject value once, even if its expression has side effects.
+            subject = self._evaluate(expression.subject, scope)
+            if type(subject) not in {int, bool, str}:
+                raise RuntimeError("match subject must be int, bool, or string", expression.line, expression.column)
+            for arm in expression.arms:
+                if arm.pattern is None or (type(subject) is type(arm.pattern.value) and subject == arm.pattern.value):
+                    return self._evaluate(arm.body, scope)
+            raise RuntimeError("non-exhaustive match expression", expression.line, expression.column)
         if isinstance(expression, NewObject):
             klass = self.classes.get(expression.name)
             if klass is None:
