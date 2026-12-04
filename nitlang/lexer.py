@@ -16,6 +16,7 @@ class Token:
 
 KEYWORDS = {
     "class": "CLASS",
+    "extends": "EXTENDS",
     "new": "NEW",
     "this": "THIS",
     "let": "LET",

@@ -216,6 +216,7 @@ class ClassDeclaration:
     methods: list[FunctionDeclaration]
     line: int
     column: int
+    parent: str | None = None
 
 
 @dataclass

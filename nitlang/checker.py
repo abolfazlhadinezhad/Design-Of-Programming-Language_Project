@@ -34,6 +34,7 @@ class ClassType:
     name: str
     fields: dict[str, "ValueType"] = field(default_factory=dict)
     methods: dict[str, FunctionType] = field(default_factory=dict)
+    parent: "ClassType | None" = None
 
 
 ValueType = str | FunctionType | ListType | ReferenceType | ClassType
@@ -188,14 +189,29 @@ class TypeChecker:
             self._error(declaration.line, declaration.column, "class declarations must be top-level")
         if declaration.name in self.classes:
             self._error(declaration.line, declaration.column, f"duplicate class '{declaration.name}'")
-        info = ClassType(declaration.name)
+        parent = None
+        if declaration.parent is not None:
+            parent = self.classes.get(declaration.parent)
+            if parent is None or declaration.parent == declaration.name:
+                self._error(declaration.line, declaration.column,
+                            "parent must be a previously declared, different class (cycles are not allowed)")
+        info = ClassType(declaration.name, parent=parent)
+        if parent is not None:
+            info.fields.update(parent.fields)
+            info.methods.update(parent.methods)
         self.classes[declaration.name] = info
+        own_names = set()
         for member in [*declaration.fields, *declaration.methods]:
-            if member.name in info.fields or member.name in info.methods:
+            if member.name in own_names:
                 self._error(member.line, member.column, f"duplicate member '{member.name}'")
+            own_names.add(member.name)
             if member in declaration.fields:
+                if member.name in info.fields or member.name in info.methods:
+                    self._error(member.line, member.column, "fields cannot redefine inherited members")
                 info.fields[member.name] = self._annotation_type(member.annotation)
             else:
+                if member.name in info.fields:
+                    self._error(member.line, member.column, "methods cannot replace fields")
                 signature = self._signature(member)
                 if member.name == "init":
                     if signature.result not in {None, VOID}:
@@ -203,7 +219,10 @@ class TypeChecker:
                     signature = FunctionType(signature.parameters, VOID)
                 info.methods[member.name] = signature
         for method in declaration.methods:
-            self._check_function(method, scope, info)
+            signature = self._check_function(method, scope, info)
+            inherited = parent.methods.get(method.name) if parent is not None else None
+            if method.name != "init" and inherited is not None and signature != inherited:
+                self._error(method.line, method.column, f"override '{method.name}' must preserve its signature")
 
     def _member_type(self, member: Member, scope: Environment, field_only: bool = False) -> ValueType:
         receiver = self._expression_type(member.receiver, scope)
@@ -364,6 +383,12 @@ class TypeChecker:
     def _assignable(self, expected: ValueType, actual: ValueType) -> bool:
         if expected == actual:
             return True
+        if isinstance(expected, ClassType) and isinstance(actual, ClassType):
+            ancestor = actual.parent
+            while ancestor is not None:
+                if ancestor is expected:
+                    return True
+                ancestor = ancestor.parent
         if isinstance(expected, ListType) and isinstance(actual, ListType):
             return actual.element == NEVER or self._assignable(expected.element, actual.element)
         return False
@@ -378,6 +403,12 @@ class TypeChecker:
     ) -> ValueType:
         if left == right:
             return left
+        if isinstance(left, ClassType) and isinstance(right, ClassType):
+            ancestor: ClassType | None = left
+            while ancestor is not None:
+                if self._assignable(ancestor, right):
+                    return ancestor
+                ancestor = ancestor.parent
         if isinstance(left, ListType) and isinstance(right, ListType):
             if left.element == NEVER:
                 return right

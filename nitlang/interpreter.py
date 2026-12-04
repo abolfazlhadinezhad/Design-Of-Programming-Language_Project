@@ -64,9 +64,15 @@ class Interpreter:
 
     def _execute(self, statement: Statement, scope: Environment) -> None:
         if isinstance(statement, ClassDeclaration):
-            methods = {method.name: FunctionValue(method.parameters, method.body, scope.capture())
-                       for method in statement.methods}
-            self.classes[statement.name] = ClassValue(statement.name, [f.name for f in statement.fields], methods)
+            parent = self.classes.get(statement.parent) if statement.parent is not None else None
+            if statement.parent is not None and parent is None:
+                raise RuntimeError("parent class has not been declared", statement.line, statement.column)
+            fields = list(parent.fields) if parent is not None else []
+            methods = dict(parent.methods) if parent is not None else {}
+            fields.extend(f.name for f in statement.fields)
+            methods.update({method.name: FunctionValue(method.parameters, method.body, scope.capture())
+                            for method in statement.methods})
+            self.classes[statement.name] = ClassValue(statement.name, fields, methods)
         elif isinstance(statement, FieldAssign):
             receiver = self._instance(self._evaluate(statement.target.receiver, scope), statement.line, statement.column)
             if statement.target.name not in receiver.fields:

@@ -83,6 +83,7 @@ class Parser:
 
     def _class(self, keyword: Token) -> ClassDeclaration:
         name = self._consume("IDENTIFIER", "expected a class name")
+        parent = self._consume("IDENTIFIER", "expected a parent class name").lexeme if self._match("EXTENDS") else None
         self._skip_newlines()
         self._consume("LEFT_BRACE", "expected '{' after the class name")
         fields, methods = [], []
@@ -100,7 +101,7 @@ class Parser:
                 self._error(self._peek(), "expected a newline between class members")
             self._skip_newlines()
         self._consume("RIGHT_BRACE", "expected '}' after class members")
-        return ClassDeclaration(name.lexeme, fields, methods, keyword.line, keyword.column)
+        return ClassDeclaration(name.lexeme, fields, methods, keyword.line, keyword.column, parent)
 
     def _return(self, keyword: Token) -> Return:
         if self._check("NEWLINE") or self._check("RIGHT_BRACE") or self._check("EOF"):
