@@ -75,7 +75,7 @@ class Lexer:
         elif char == "\n":
             self._newline()
             self._add("NEWLINE")
-        elif char.isdigit():
+        elif char.isdecimal():
             self._number()
         elif char == '"':
             self._string()
@@ -94,7 +94,7 @@ class Lexer:
             elif char == "=":
                 self._add("EQUAL")
             else:
-                self._error("expected '=' after '!' ")
+                self._error("expected '=' after '!'")
         else:
             self._error(f"unexpected character {char!r}")
 
