@@ -1,4 +1,6 @@
-"""Small, explicit AST node classes for the Phase 01 language."""
+"""Small, explicit AST node classes for the implemented NITLang syntax."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 
@@ -26,13 +28,52 @@ class Binary:
     column: int
 
 
-Expression = Literal | Variable | Binary
+@dataclass
+class TypeAnnotation:
+    name: str
+    parameters: list[TypeAnnotation]
+    result: TypeAnnotation | None = None
+    element: TypeAnnotation | None = None
+
+
+@dataclass
+class Parameter:
+    name: str
+    annotation: TypeAnnotation
+    line: int
+    column: int
+
+
+@dataclass
+class Lambda:
+    parameters: list[Parameter]
+    body: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class Call:
+    callee: Expression
+    arguments: list[Expression]
+    line: int
+    column: int
+
+
+@dataclass
+class ListLiteral:
+    elements: list[Expression]
+    line: int
+    column: int
+
+
+Expression = Literal | Variable | Binary | Lambda | Call | ListLiteral
 
 
 @dataclass
 class Let:
     name: str
-    annotation: str | None
+    annotation: TypeAnnotation | None
     initializer: Expression
     line: int
     column: int
@@ -42,6 +83,30 @@ class Let:
 class Assign:
     name: str
     value: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class FunctionDeclaration:
+    name: str
+    parameters: list[Parameter]
+    return_annotation: TypeAnnotation | None
+    body: Block
+    line: int
+    column: int
+
+
+@dataclass
+class Return:
+    value: Expression | None
+    line: int
+    column: int
+
+
+@dataclass
+class ExpressionStatement:
+    expression: Expression
     line: int
     column: int
 
@@ -77,4 +142,4 @@ class While:
     column: int
 
 
-Statement = Let | Assign | Print | Block | If | While
+Statement = Let | Assign | FunctionDeclaration | Return | ExpressionStatement | Print | Block | If | While

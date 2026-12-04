@@ -16,6 +16,13 @@ class Token:
 
 KEYWORDS = {
     "let": "LET",
+    "func": "FUNC",
+    "return": "RETURN",
+    "lambda": "LAMBDA",
+    "map": "MAP",
+    "fn": "FN",
+    "list": "LIST",
+    "void": "TYPE",
     "int": "TYPE",
     "bool": "TYPE",
     "string": "TYPE",
@@ -36,6 +43,8 @@ SINGLE_CHAR_TOKENS = {
     "/": "SLASH",
     "(": "LEFT_PAREN",
     ")": "RIGHT_PAREN",
+    "[": "LEFT_BRACKET",
+    "]": "RIGHT_BRACKET",
     "{": "LEFT_BRACE",
     "}": "RIGHT_BRACE",
     ",": "COMMA",
@@ -81,6 +90,8 @@ class Lexer:
             self._string()
         elif char.isalpha() or char == "_":
             self._identifier()
+        elif char == "-" and self._match(">"):
+            self._add("ARROW")
         elif char in SINGLE_CHAR_TOKENS:
             self._add(SINGLE_CHAR_TOKENS[char])
         elif char in "<>":
@@ -99,7 +110,7 @@ class Lexer:
             self._error(f"unexpected character {char!r}")
 
     def _number(self) -> None:
-        while self._peek().isdigit():
+        while self._peek().isdecimal():
             self._advance()
         text = self.source[self.start:self.current]
         self._add("INTEGER", int(text))

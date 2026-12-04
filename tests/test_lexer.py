@@ -32,6 +32,17 @@ class LexerTests(unittest.TestCase):
                 Lexer(source).scan_tokens()
             self.assertEqual((caught.exception.line, caught.exception.column), (line, column))
 
+    def test_scans_functional_keywords_arrows_and_brackets(self):
+        tokens = Lexer("func f(x:int):fn(int)->int = lambda (n:int) -> n\nmap([1]) return").scan_tokens()
+        self.assertEqual(
+            [token.kind for token in tokens],
+            ["FUNC", "IDENTIFIER", "LEFT_PAREN", "IDENTIFIER", "COLON", "TYPE", "RIGHT_PAREN",
+             "COLON", "FN", "LEFT_PAREN", "TYPE", "RIGHT_PAREN", "ARROW", "TYPE", "EQUAL",
+             "LAMBDA", "LEFT_PAREN", "IDENTIFIER", "COLON", "TYPE", "RIGHT_PAREN", "ARROW",
+             "IDENTIFIER", "NEWLINE", "MAP", "LEFT_PAREN", "LEFT_BRACKET", "INTEGER",
+             "RIGHT_BRACKET", "RIGHT_PAREN", "RETURN", "EOF"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
