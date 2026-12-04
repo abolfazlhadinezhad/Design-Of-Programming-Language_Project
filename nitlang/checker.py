@@ -61,7 +61,7 @@ class TypeChecker:
                 binding = scope.find(statement.name)
                 if binding is None:
                     self._error(statement.line, statement.column, f"undefined variable '{statement.name}'")
-                expected = cast(ValueType, binding.values[statement.name])
+                expected = cast(ValueType, binding.values[statement.name].value)
                 actual = self._expression_type(statement.value, scope)
                 self._require_value(actual, statement.line, statement.column, "assignment")
                 if not self._assignable(expected, actual):
@@ -134,7 +134,7 @@ class TypeChecker:
 
         if result != VOID and not self._always_returns(function.body.statements):
             self._error(function.line, function.column, f"function '{function.name}' may finish without returning a value")
-        parent.values[function.name] = FunctionType(parameter_types, result)
+        parent.values[function.name].value = FunctionType(parameter_types, result)
 
     def _check_block(self, block: Block, parent: Environment, returns: ReturnContext | None) -> None:
         self._check_statements(block.statements, Environment(parent), returns)
@@ -152,7 +152,7 @@ class TypeChecker:
             binding = scope.find(expression.name)
             if binding is None:
                 self._error(expression.line, expression.column, f"undefined variable '{expression.name}'")
-            return cast(ValueType, binding.values[expression.name])
+            return cast(ValueType, binding.values[expression.name].value)
         if isinstance(expression, Lambda):
             parameter_types = tuple(self._annotation_type(param.annotation) for param in expression.parameters)
             local = Environment(scope)

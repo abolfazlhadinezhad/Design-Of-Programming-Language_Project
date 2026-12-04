@@ -87,7 +87,7 @@ class Interpreter:
             binding = scope.find(expression.name)
             if binding is None:
                 raise RuntimeError(f"undefined variable '{expression.name}'", expression.line, expression.column)
-            return binding.values[expression.name]
+            return binding.values[expression.name].value
         if isinstance(expression, Lambda):
             return FunctionValue(expression.parameters, expression.body, scope.capture())
         if isinstance(expression, ListLiteral):
