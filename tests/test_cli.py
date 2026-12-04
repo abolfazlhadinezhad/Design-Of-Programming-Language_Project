@@ -87,6 +87,14 @@ class CLITests(unittest.TestCase):
         self.assertIn("Runtime Error", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_unbounded_recursion_reports_controlled_runtime_error(self):
+        result = self.run_source('func forever():int = { return forever() }\nforever()')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Runtime Error", result.stderr)
+        self.assertIn("maximum call depth exceeded", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_usage_error_has_nonzero_exit_code(self):
         result = subprocess.run(
             [sys.executable, "-m", "nitlang"],

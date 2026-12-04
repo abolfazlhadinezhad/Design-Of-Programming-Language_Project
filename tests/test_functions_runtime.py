@@ -109,6 +109,66 @@ class FunctionRuntimeTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             execute("func ignore(value:int):int = { return 1 }\nprint(ignore(1 / 0))")
 
+    def test_later_declaration_does_not_change_named_function_capture(self):
+        self.assertEqual(execute(
+            'let x = 10\n{\nfunc read():int = { return x }\n'
+            'print(read())\nlet x = "local"\nprint(read())\n}'
+        ), ["10", "10"])
+
+    def test_later_declaration_does_not_change_lambda_capture(self):
+        self.assertEqual(execute(
+            'let x = 10\n{\nlet read = lambda () -> x\n'
+            'let x = "local"\nprint(read())\n}'
+        ), ["10"])
+
+    def test_capture_freezes_names_in_all_enclosing_scopes(self):
+        self.assertEqual(execute(
+            'let x = 10\n{\nlet read:fn()->int = lambda () -> 0\n'
+            '{\nread = lambda () -> x\n}\nlet x = "local"\nprint(read())\n}'
+        ), ["10"])
+
+    def test_captured_assignment_updates_original_binding_despite_later_shadow(self):
+        self.assertEqual(execute(
+            'let x = 10\n{\nfunc increment():int = { x = x + 1\nreturn x }\n'
+            'let x = "local"\nprint(increment())\nprint(x)\n}\nprint(x)'
+        ), ["11", "local", "11"])
+
+    def test_captured_bindings_observe_later_assignments(self):
+        self.assertEqual(execute(
+            'let x = 1\nlet read = lambda () -> x\nx = 9\nprint(read())'
+        ), ["9"])
+
+    def test_named_closures_keep_independent_mutable_environments(self):
+        self.assertEqual(execute(
+            'func makeCounter(start:int) = {\n'
+            'func next():int = { start = start + 1\nreturn start }\nreturn next\n}\n'
+            'let a = makeCounter(0)\nlet b = makeCounter(10)\n'
+            'print(a())\nprint(a())\nprint(b())\nprint(a())'
+        ), ["1", "2", "11", "3"])
+
+    def test_return_unwinds_loop_and_skips_remaining_body(self):
+        self.assertEqual(execute(
+            'func first(n:int):int = {\nwhile n > 0 do { { return n } }\n'
+            'return 0\n}\nprint(first(7))\nprint(first(0))'
+        ), ["7", "0"])
+
+    def test_bare_return_exits_void_function(self):
+        self.assertEqual(execute(
+            'func stop():void = { if true then { return }\nprint("unreachable") }\n'
+            'stop()\nprint("done")'
+        ), ["done"])
+
+    def test_recursive_frames_retain_locals_after_nested_call(self):
+        self.assertEqual(execute(
+            'func sum(n:int):int = {\nlet saved = n\n'
+            'if n == 0 then { return 0 }\nlet rest = sum(n - 1)\n'
+            'return saved + rest\n}\nprint(sum(4))'
+        ), ["10"])
+
+    def test_unbounded_recursion_is_a_language_runtime_error(self):
+        with self.assertRaisesRegex(RuntimeError, "maximum call depth exceeded"):
+            execute('func forever():int = { return forever() }\nforever()')
+
 
 if __name__ == "__main__":
     unittest.main()

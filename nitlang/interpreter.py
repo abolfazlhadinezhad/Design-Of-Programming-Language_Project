@@ -1,4 +1,4 @@
-"""Tree-walk interpreter for type-checked Phase 01 NITLang programs."""
+"""Tree-walk interpreter for type-checked Phase 01 and 02 NITLang programs."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -37,8 +37,11 @@ class Interpreter:
 
     def run(self, statements: list[Statement]) -> None:
         scope = Environment()
-        for statement in statements:
-            self._execute(statement, scope)
+        try:
+            for statement in statements:
+                self._execute(statement, scope)
+        except RecursionError:
+            raise RuntimeError("maximum call depth exceeded") from None
 
     def _execute(self, statement: Statement, scope: Environment) -> None:
         if isinstance(statement, Let):
@@ -48,7 +51,10 @@ class Interpreter:
             if not scope.assign(statement.name, value):
                 raise RuntimeError(f"undefined variable '{statement.name}'", statement.line, statement.column)
         elif isinstance(statement, FunctionDeclaration):
-            scope.define(statement.name, FunctionValue(statement.parameters, statement.body, scope))
+            function = FunctionValue(statement.parameters, statement.body, scope)
+            scope.define(statement.name, function)
+            # Include the function's own binding so recursive calls can find it.
+            function.closure = scope.capture()
         elif isinstance(statement, Return):
             value = None if statement.value is None else self._evaluate(statement.value, scope)
             raise _ReturnSignal(value)
@@ -83,7 +89,7 @@ class Interpreter:
                 raise RuntimeError(f"undefined variable '{expression.name}'", expression.line, expression.column)
             return binding.values[expression.name]
         if isinstance(expression, Lambda):
-            return FunctionValue(expression.parameters, expression.body, scope)
+            return FunctionValue(expression.parameters, expression.body, scope.capture())
         if isinstance(expression, ListLiteral):
             return [self._evaluate(element, scope) for element in expression.elements]
         if isinstance(expression, Call):
