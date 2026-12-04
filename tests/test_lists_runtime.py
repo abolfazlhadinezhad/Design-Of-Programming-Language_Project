@@ -52,6 +52,39 @@ class ListRuntimeTests(unittest.TestCase):
             ["[[1, 2], [3]]"],
         )
 
+    def test_deeply_nested_empty_lists_remain_homogeneous(self):
+        self.assertEqual(execute('print([[[]], [[1]]])\nprint([[[1]], [[]]])'),
+                         ['[[[]], [[1]]]', '[[[1]], [[]]]'])
+
+    def test_lists_of_booleans_strings_and_functions(self):
+        self.assertEqual(execute(
+            'print(map(lambda (x:int) -> x > 1, [1, 2]))\n'
+            'print(map(lambda (x:string) -> x, ["a", "b"]))\n'
+            'let functions = [lambda (x:int) -> x + 1, lambda (x:int) -> x * 2]\n'
+            'print(map(lambda (f:fn(int)->int) -> f(3), functions))'
+        ), ['[false, true]', '[a, b]', '[4, 6]'])
+
+    def test_map_returns_new_list_and_leaves_input_unchanged(self):
+        self.assertEqual(execute(
+            'let values = [1, 2]\nlet doubled = map(lambda (x:int) -> x * 2, values)\n'
+            'print(values)\nprint(doubled)'
+        ), ['[1, 2]', '[2, 4]'])
+
+    def test_map_builds_independent_function_closures(self):
+        self.assertEqual(execute(
+            'func makeAdder(x:int) = { return lambda (y:int) -> x + y }\n'
+            'let adders = map(makeAdder, [1, 10])\n'
+            'print(map(lambda (f:fn(int)->int) -> f(3), adders))'
+        ), ['[4, 13]'])
+
+    def test_nested_maps_and_typed_empty_list(self):
+        self.assertEqual(execute(
+            'let empty:list[int] = []\n'
+            'print(map(lambda (x:int) -> x * 2, empty))\n'
+            'print(map(lambda (row:list[int]) -> map(lambda (x:int) -> x + 1, row), '
+            '[[], [1, 2]]))'
+        ), ['[]', '[[], [2, 3]]'])
+
 
 if __name__ == "__main__":
     unittest.main()

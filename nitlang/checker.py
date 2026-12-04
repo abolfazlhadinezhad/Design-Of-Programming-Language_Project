@@ -271,6 +271,7 @@ class TypeChecker:
                 return right
             if right.element == NEVER:
                 return left
+            return ListType(self._join(left.element, right.element, line, column, context))
         self._error(line, column, f"{context} must have one type, got {self._show(left)} and {self._show(right)}")
 
     def _require_value(self, value_type: ValueType, line: int, column: int, context: str) -> None:
