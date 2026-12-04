@@ -1,0 +1,374 @@
+{
+  "date_context": "2026-12-04",
+  "python": "3.13.13",
+  "revision_at_verification": "350fb5fc0fc14056053550b0e384301ebfbcd136",
+  "tests": {
+    "total": 278,
+    "passed": 278,
+    "failed": 0,
+    "errors": 0,
+    "exit_code": 0
+  },
+  "examples": [
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/01_basics.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "70\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/01_basics.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "70\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/02_functions.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "30\nfunctions are ready\n120\n1\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/03_functional.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "10\n8\n5\n13\n[2, 4, 6, 8]\n[]\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/04_references.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "20\n30\n40\n30\n99\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/05_desugaring.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "0\n1\n2\n3\n4\nfalse\ntrue\n9\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/06_objects.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "3\n4\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/07_inheritance.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "Woof\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/08_exceptions.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "invalid value\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/09_vm.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "10\n3\n2\n1\nvm ready\ninner\n10\nfalse\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/09_vm.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "10\n3\n2\n1\nvm ready\ninner\n10\nfalse\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/10_vm_trace.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/10_vm_trace.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/11_match.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "two\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/12_integration.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "[6, 8, 11]\n7\nnegative input\n[zero, positive]\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/13_pdf_examples.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "true\ntrue\nAli\n70\n20\n10\nsmall\n10\n30\n120\n10\n[2, 4, 6, 8]\n8\n20\n0\n1\n2\n3\n4\nfalse\n3\n4\nWoof\ninvalid value\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/14_vm_integration.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "14\nlocal\n14\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/14_vm_integration.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "14\nlocal\n14\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/15_hoare_assignment.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "12\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/15_hoare_assignment.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "12\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/16_hoare_loop.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "15\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/16_hoare_loop.nit",
+        "--vm"
+      ],
+      "exit_code": 0,
+      "stdout": "15\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/17_semantics.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "18\n9\n4\npositive\n9\n-3\n",
+      "stderr": ""
+    }
+  ],
+  "diagnostics": [
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "<temporary-source.nit>"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Syntax Error at 1:5: expected a variable name after 'let'\n",
+      "source": "let = 1"
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "<temporary-source.nit>"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Type Error at 2:1: variable 'x' is declared int but initialized with string\n",
+      "source": "print(\"start\")\nlet x:int = \"wrong\""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "<temporary-source.nit>",
+        "--vm"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Runtime Error at 1:10: division by zero\n",
+      "source": "print(10 / 0)"
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "<temporary-source.nit>",
+        "--vm"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Unsupported Feature at 1:7: VM backend does not support match expressions\n",
+      "source": "print(match 1 { _ -> 2 })"
+    }
+  ],
+  "trace": [
+    {
+      "pc": 0,
+      "instruction": "PUSH_CONST 2",
+      "stack_before": []
+    },
+    {
+      "pc": 1,
+      "instruction": "DEFINE 'x'",
+      "stack_before": [
+        2
+      ]
+    },
+    {
+      "pc": 2,
+      "instruction": "LOAD 'x'",
+      "stack_before": []
+    },
+    {
+      "pc": 3,
+      "instruction": "PUSH_CONST 3",
+      "stack_before": [
+        2
+      ]
+    },
+    {
+      "pc": 4,
+      "instruction": "ADD",
+      "stack_before": [
+        2,
+        3
+      ]
+    },
+    {
+      "pc": 5,
+      "instruction": "PRINT",
+      "stack_before": [
+        5
+      ]
+    },
+    {
+      "pc": 6,
+      "instruction": "HALT",
+      "stack_before": []
+    }
+  ],
+  "trace_output": [
+    "5"
+  ]
+}

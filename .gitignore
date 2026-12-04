@@ -3,3 +3,7 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+docs/.build/
+font/*.ttf
+font/*.otf
+docs/PROJECT.pdf

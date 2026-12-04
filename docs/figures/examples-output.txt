@@ -1,0 +1,259 @@
+Actual subprocess output; this is text evidence, not a screenshot.
+
+$ python -m nitlang examples/01_basics.nit
+exit=0
+stdout:
+70
+stderr:
+
+
+$ python -m nitlang examples/01_basics.nit --vm
+exit=0
+stdout:
+70
+stderr:
+
+
+$ python -m nitlang examples/02_functions.nit
+exit=0
+stdout:
+30
+functions are ready
+120
+1
+stderr:
+
+
+$ python -m nitlang examples/03_functional.nit
+exit=0
+stdout:
+10
+8
+5
+13
+[2, 4, 6, 8]
+[]
+stderr:
+
+
+$ python -m nitlang examples/04_references.nit
+exit=0
+stdout:
+20
+30
+40
+30
+99
+stderr:
+
+
+$ python -m nitlang examples/05_desugaring.nit
+exit=0
+stdout:
+0
+1
+2
+3
+4
+false
+true
+9
+stderr:
+
+
+$ python -m nitlang examples/06_objects.nit
+exit=0
+stdout:
+3
+4
+stderr:
+
+
+$ python -m nitlang examples/07_inheritance.nit
+exit=0
+stdout:
+Woof
+stderr:
+
+
+$ python -m nitlang examples/08_exceptions.nit
+exit=0
+stdout:
+invalid value
+stderr:
+
+
+$ python -m nitlang examples/09_vm.nit
+exit=0
+stdout:
+10
+3
+2
+1
+vm ready
+inner
+10
+false
+stderr:
+
+
+$ python -m nitlang examples/09_vm.nit --vm
+exit=0
+stdout:
+10
+3
+2
+1
+vm ready
+inner
+10
+false
+stderr:
+
+
+$ python -m nitlang examples/10_vm_trace.nit
+exit=0
+stdout:
+5
+stderr:
+
+
+$ python -m nitlang examples/10_vm_trace.nit --vm
+exit=0
+stdout:
+5
+stderr:
+
+
+$ python -m nitlang examples/11_match.nit
+exit=0
+stdout:
+two
+stderr:
+
+
+$ python -m nitlang examples/12_integration.nit
+exit=0
+stdout:
+[6, 8, 11]
+7
+negative input
+[zero, positive]
+stderr:
+
+
+$ python -m nitlang examples/13_pdf_examples.nit
+exit=0
+stdout:
+true
+true
+Ali
+70
+20
+10
+small
+10
+30
+120
+10
+[2, 4, 6, 8]
+8
+20
+0
+1
+2
+3
+4
+false
+3
+4
+Woof
+invalid value
+stderr:
+
+
+$ python -m nitlang examples/14_vm_integration.nit
+exit=0
+stdout:
+14
+local
+14
+stderr:
+
+
+$ python -m nitlang examples/14_vm_integration.nit --vm
+exit=0
+stdout:
+14
+local
+14
+stderr:
+
+
+$ python -m nitlang examples/15_hoare_assignment.nit
+exit=0
+stdout:
+12
+stderr:
+
+
+$ python -m nitlang examples/15_hoare_assignment.nit --vm
+exit=0
+stdout:
+12
+stderr:
+
+
+$ python -m nitlang examples/16_hoare_loop.nit
+exit=0
+stdout:
+15
+stderr:
+
+
+$ python -m nitlang examples/16_hoare_loop.nit --vm
+exit=0
+stdout:
+15
+stderr:
+
+
+$ python -m nitlang examples/17_semantics.nit
+exit=0
+stdout:
+18
+9
+4
+positive
+9
+-3
+stderr:
+
+
+$ python -m nitlang <temporary-source.nit>
+exit=1
+stdout:
+
+stderr:
+Syntax Error at 1:5: expected a variable name after 'let'
+
+$ python -m nitlang <temporary-source.nit>
+exit=1
+stdout:
+
+stderr:
+Type Error at 2:1: variable 'x' is declared int but initialized with string
+
+$ python -m nitlang <temporary-source.nit> --vm
+exit=1
+stdout:
+
+stderr:
+Runtime Error at 1:10: division by zero
+
+$ python -m nitlang <temporary-source.nit> --vm
+exit=1
+stdout:
+
+stderr:
+Unsupported Feature at 1:7: VM backend does not support match expressions
