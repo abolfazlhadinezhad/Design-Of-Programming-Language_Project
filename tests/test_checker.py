@@ -48,6 +48,10 @@ class TypeCheckerTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             check('let x:int = true')
 
+    def test_rejects_duplicate_name_in_the_same_scope(self):
+        with self.assertRaises(TypeError):
+            check('let x = 1\nlet x = 2')
+
 
 if __name__ == "__main__":
     unittest.main()
