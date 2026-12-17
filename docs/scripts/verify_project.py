@@ -1,5 +1,6 @@
 """Record real tests, example execution, diagnostics and a VM trace (stdlib only)."""
 
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -68,8 +69,15 @@ def main():
     trace, output = [], []
     VirtualMachine(output.append, lambda pc, ins, stack: trace.append(
         {'pc': pc, 'instruction': disassemble([ins])[5:], 'stack_before': list(stack)})).run(code)
-    data = {'date_context': '2026-12-04', 'python': sys.version.split()[0],
-            'revision_at_verification': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+    revision = None
+    if (ROOT / '.git').exists():
+        try:
+            revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+                                               stderr=subprocess.DEVNULL, text=True).strip()
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            pass
+    data = {'date_context': date.today().isoformat(), 'python': sys.version.split()[0],
+            'revision_at_verification': revision,
             'tests': {'total': count, 'passed': count, 'failed': 0, 'errors': 0, 'exit_code': tests.returncode},
             'examples': records, 'diagnostics': diagnostics, 'trace': trace, 'trace_output': output}
     (FIGURES / 'verification.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

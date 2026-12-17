@@ -30,8 +30,8 @@ python docs/scripts/build_report.py
 
 - `docs/report.pdf`: گزارش نهایی A4، ۲۴ صفحه، دارای bookmark و شمارهٔ صفحه.
 - `docs/figures/report-qa.json`: اندازهٔ همهٔ صفحات، نام فونت فارسی و نتیجهٔ render.
-- `docs/figures/report-review-01.png` تا `report-review-04.png`: contact sheet
-  واقعی از تمام صفحات PDF نهایی؛ این‌ها screenshot ترمینال نیستند.
+- `docs/.build/report-review-01.png` تا `report-review-04.png`: تصاویر بازبینی
+  تمام صفحات PDF که هنگام بازسازی گزارش در پوشهٔ موقت تولید می‌شوند.
 - `docs/figures/test-results.txt` و `examples-output.txt`: خروجی متنی واقعی.
 - `docs/.build/`: فایل‌های میانی و render تک‌صفحه؛ ignored و غیرقابل انتشار عمومی.
 

@@ -143,7 +143,7 @@ def main():
             x, y = (offset % 3) * 380 + 5, (offset // 3) * 560 + 25
             draw.text((x, y - 20), f'Page {start + offset + 1}', fill='#162e40')
             sheet.paste(tile, (x, y))
-        sheet.save(DOCS / 'figures' / f'report-review-{start // 6 + 1:02}.png')
+        sheet.save(BUILD / f'report-review-{start // 6 + 1:02}.png')
     audit = {'page_count': len(final), 'source_fonts': fonts, 'persian_text_fonts': sorted(persian_fonts), 'publication_embedded_fonts': 0,
              'all_pages_rendered': True, 'layout_overflow_pages': [], 'pages': qa}
     (DOCS / 'figures/report-qa.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
