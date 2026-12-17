@@ -1,148 +1,187 @@
-# NITLang
+# NITLang | پروژهٔ درس طراحی زبان‌های برنامه‌سازی
 
-NITLang is a small educational language implemented in Python 3.11+ using only the standard library. The project provides a shared front-end, surface-to-core desugaring, a static type checker, and two execution backends. The default tree-walk interpreter supports variables, control flow, functions, recursion, lambdas, lexical closures, lists, `map`, memory cells, typed references, classes, single inheritance, dynamic method dispatch, string exceptions, and literal pattern matching. The bytecode VM supports the required primitive-value, arithmetic, comparison, variable, print, and control-flow subset. Range `for` loops and short-circuit `and` are lowered into core constructs. See the [language specification](docs/language-spec.md) and the final [Persian academic report](docs/report.pdf).
+NITLang یک زبان آموزشی است که فایل‌های متنی با پسوند .nit را می‌خواند، ساختار و نوع آن‌ها را بررسی می‌کند و سپس برنامه را اجرا می‌کند. مفسر درختی رفتار زبان کامل را پوشش می‌دهد. ماشین مجازی پشته‌ای زیرمجموعهٔ بایت‌کد را برای مقادیر پایه، متغیرها، عملگرها، چاپ، شرط و حلقه اجرا می‌کند. هر دو مسیر از تحلیل واژگانی و نحوی، تبدیل AST و بررسی ایستای نوع مشترک استفاده می‌کنند.
 
-## Prerequisites and clone
+**مستندات تحویل** — [صورت تمرین](docs/PROJECT.pdf) · [گزارش فارسی پروژه](docs/report.pdf) · [اسلایدهای ارائه](docs/presentation.pdf) · [جدول تطبیق پیاده‌سازی با الزامات](docs/requirements-checklist.md) · [مشخصات زبان](docs/language-spec.md)
 
-Language execution and all language tests need only **Python 3.11+** and its
-standard library; no `pip install` is needed. Verification was performed on
-Windows with Python 3.13.13. The following commands use PowerShell-compatible syntax:
+## فهرست
 
-```powershell
-git clone https://github.com/abolfazlhadinezhad/Design-Of-Programming-Language_Project.git
-cd Design-Of-Programming-Language_Project
+- [شروع سریع](#quick-start)
+- [نمونه‌های اجرا و ثبت ترمینال](#examples)
+- [معماری و مسیر اجرا](#architecture)
+- [رفتار زبان](#language)
+- [ماشین مجازی و بایت‌کد](#vm)
+- [معناشناسی و منطق هور](#semantics)
+- [آزمون‌ها و پوشش مثال‌ها](#tests)
+- [ساختار مخزن و محدودیت‌ها](#repository)
+
+<a id="quick-start"></a>
+
+## شروع سریع
+
+Python 3.11 یا جدیدتر کافی است. خود زبان و تست‌ها فقط از کتابخانهٔ استاندارد Python استفاده می‌کنند. پس از استخراج بستهٔ ZIP، فرمان‌ها را از ریشهٔ پروژه اجرا کنید. در ویندوز، در صورت نیاز می‌توانید به‌جای python از py -3 استفاده کنید.
+
+~~~powershell
 python --version
-```
-
-## Run programs
-
-Run a source file from the repository root:
-
-```powershell
+python -m nitlang --help
 python -m nitlang examples/01_basics.nit
-python -m nitlang examples/02_functions.nit
-python -m nitlang examples/03_functional.nit
-python -m nitlang examples/04_references.nit
-python -m nitlang examples/05_desugaring.nit
-python -m nitlang examples/06_objects.nit
-python -m nitlang examples/07_inheritance.nit
-python -m nitlang examples/08_exceptions.nit
-python -m nitlang examples/09_vm.nit
-python -m nitlang examples/10_vm_trace.nit
-python -m nitlang examples/11_match.nit
-python -m nitlang examples/12_integration.nit
-python -m nitlang examples/13_pdf_examples.nit
-python -m nitlang examples/14_vm_integration.nit --vm
-python -m nitlang examples/15_hoare_assignment.nit
-python -m nitlang examples/16_hoare_loop.nit --vm
-python -m nitlang examples/17_semantics.nit
-```
-
-Run the supported subset on the VM, or list bytecode without executing it:
-
-```powershell
 python -m nitlang examples/09_vm.nit --vm
 python -m nitlang examples/10_vm_trace.nit --bytecode
-```
-
-VM and listing modes reject out-of-subset features with **Unsupported Feature**;
-they never fall back to the tree-walk interpreter. `--vm` and `--bytecode` are
-mutually exclusive. See the [instruction set and execution trace](docs/bytecode.md).
-
-Run the test suite:
-
-```powershell
-python -m unittest -v
 python -m unittest discover -v
-```
+~~~
 
-The recorded final verification has **278 passing test methods, zero failures,
-and zero errors**. All 17 examples run on the interpreter; the six suitable
-examples also run on the VM with matching output. Actual logs are in
-[docs/figures](docs/figures/verification.json). These are real text outputs,
-not fabricated terminal screenshots.
+| فرمان | رفتار |
+| --- | --- |
+| `python -m nitlang FILE.nit` | اجرای AST هسته با مفسر درختی |
+| `python -m nitlang FILE.nit --vm` | کامپایل AST هسته به بایت‌کد و اجرای آن |
+| `python -m nitlang FILE.nit --bytecode` | چاپ بایت‌کد بدون اجرای برنامه |
+| `python -m unittest discover -v` | اجرای همهٔ تست‌ها با گزارش جزئیات |
 
-## Syntax example
+پرچم‌های --vm و --bytecode را جداگانه استفاده کنید. ورودی زبان یک **فایل UTF-8** است و print نتیجه را در خروجی استاندارد می‌نویسد. در خطاهای زبان، پیام روی stderr چاپ می‌شود و کد خروج غیرصفر است. جزئیات CLI، نحو و نوع‌ها در [مشخصات زبان](docs/language-spec.md) آمده است.
 
-```nit
-func makeAdder(x:int) = {
-    return lambda (y:int) -> x + y
-}
-let addFive = makeAdder(5)
-print(addFive(3))
+<a id="examples"></a>
 
-let label = match 2 {
-    1 -> "one"
-    2 -> "two"
-    _ -> "other"
-}
-print(label)
-```
+## نمونه‌های اجرا و ثبت ترمینال
 
-This prints `8` and `two`. Pattern Matching is the selected advanced extension:
-the subject runs once, only the first matching arm executes, and exactly one
-final wildcard is required. Every arm is statically checked.
+تصویرهای این بخش از متن فایل‌ها و خروجی واقعی دستورهای اجراشده رندر شده‌اند. سطرهای سبز دستورها و متن روشن خروجی برنامه را نشان می‌دهند. در تصویر آزمون‌ها، سطرهای پیشرفت برای خوانایی خلاصه شده‌اند. از [خروجی‌های متنی](docs/figures/examples-output.txt) می‌توانید متن کامل نمونه‌های ثبت‌شده را بررسی کنید.
 
-## Repository layout and documentation
+### از ورودی تا خروجی
 
-```text
-nitlang/       lexer, parser, AST, checker, desugarer, interpreter, compiler, VM
-tests/         unittest suite and integration tests
-examples/      runnable .nit programs, including semantics and Hoare examples
-docs/          language specification, formal rules, proofs, report and guide
-docs/figures/  editable SVG diagrams and actual execution/PDF-review evidence
-docs/scripts/  optional report and verification tools
-font/          README and local licensed IRANSansX files (raw fonts ignored)
-```
+ورودی [01_basics.nit](examples/01_basics.nit) عبارت print(10 + 20 * 3) است. چون parser ضرب را داخل زیر‌درخت عملوند سمت راست جمع قرار می‌دهد، مفسر ابتدا ۲۰ × ۳ و سپس ۱۰ + ۶۰ را حساب می‌کند.
 
-- [Academic report, Persian PDF](docs/report.pdf) — 24 reviewed A4 pages.
-- [Formal semantics](docs/formal-semantics.md) — four operational rules and a pure-expression denotation.
-- [Hoare logic](docs/hoare-logic.md) — assignment and a loop with invariant/termination reasoning.
-- [Requirements checklist](docs/requirements-checklist.md) — code, test, sample and actual limitation per PDF requirement.
-- [Presentation preparation](docs/presentation-guide.md) — for study before the session; AI use during presentation is prohibited by the course specification.
-- [Report source](docs/report-source.html) and [reproduction instructions](docs/report-build.md).
+![متن برنامهٔ 01_basics.nit و خروجی واقعی 70](docs/figures/demo/01-basics.png)
 
-## Actual limitations and publication
+### تابع، بازگشت، closure و map
 
-- VM rejects functions, lists/map, references, OOP, exceptions and match; it never
-  falls back to the interpreter. The default backend supports those features.
-- Parameters need annotations; recursive/forward result inference is limited.
-  Classes are top-level, parents must precede children, and there is no `super`.
-- Lists have construction, printing and map, without indexing or element mutation.
-  References are invariant; `ref` accepts a variable, not a field expression.
-- There is no general unary minus, comments, `finally`, GC extension, generic
-  system, optimizer or proof engine. Match subjects are primitive values.
-- Team size is unconfirmed and assumed individual, so there is one selected
-  extension. A confirmed two-person team would need a second extension and real
-  contribution details. Student name/ID are intentionally blank on the cover.
-- Raw font files and the supplied `docs/PROJECT.pdf` stay local: no public
-  redistribution grant was supplied. They are not deleted. See [font/README.md](font/README.md).
-- The public PDF uses IRANSansX-rendered outlined artwork and contains no font
-  programs. PDF text is not selectable; editable/searchable HTML and Markdown
-  sources are retained. Rebuilding requires your own licensed fonts and the
-  optional document tools, not additional language runtime dependencies.
+در [02_functions.nit](examples/02_functions.nit) مقدار fact(5) برابر ۱۲۰ است. در [03_functional.nit](examples/03_functional.nit) دو فراخوانی سازنده، محیط‌های مستقل می‌سازند. addTwo(3) مقدار ۵ و addTen(3) مقدار ۱۳ را برمی‌گرداند. map یک لامبدا را روی چهار عضو فهرست اعمال می‌کند و [2, 4, 6, 8] می‌سازد.
 
-Both backends share `Source → Lexer → Parser → Surface AST → Desugaring → Core AST → Type Checker`. The default path then interprets the core tree; `--vm` compiles and executes bytecode. The whole program is checked before execution, including branches skipped by short-circuit evaluation. Language errors are reported with a nonzero exit code and without a Python traceback. See the language specification for supported syntax, type annotations, and current limitations.
+![خروجی واقعی برنامه‌های تابعی و map](docs/figures/demo/02-functional.png)
 
-The Persian [Phase 02 completion report](docs/phase-02-report.fa.md) records the
-implemented features, regression fixes, test commands, actual sample outputs,
-environment and closure behavior, commits, and remaining limitations.
+### مرجع، حلقهٔ بازه‌ای و ارزیابی اتصال‌کوتاه
 
-The Persian [Phase 03 report](docs/phase-03-report.fa.md) explains memory
-locations, references, loop scope, both surface-to-core transformations, actual
-sample outputs, tests, commits, and the scope of this phase.
+در [04_references.nit](examples/04_references.nit) تغییر از مسیر b یا alias روی همان سلول a اثر می‌گذارد. متغیر copy مقدار عددی خود را حفظ می‌کند. در [05_desugaring.nit](examples/05_desugaring.nit) بازهٔ ۰ تا ۵ اعداد ۰ تا ۴ را چاپ می‌کند. در false and (10 / 0 == 1) مقدار سمت چپ false است و سمت راست اجرا نمی‌شود.
 
-The Persian [Phase 04 report](docs/phase-04-report.fa.md) records the interpreter
-feature matrix, object and exception models, static checks, PDF examples,
-actual outputs, test results, commits, and limitations at that stage.
+![نتیجهٔ واقعی نمونه‌های مرجع و تبدیل‌های نحوی](docs/figures/demo/03-reference.png)
 
-The Persian [Phase 05 report](docs/phase-05-report.fa.md) records the VM subset,
-actual bytecode, PC/stack trace, backend comparisons, tests, and commits.
+### شیء، وراثت و استثنا
 
-Phase 06 adds Pattern Matching as the single selected advanced extension. No
-explicit team size is recorded, so the project is **assumed individual**; lazy
-evaluation is not implemented. See the [Phase 06 report](docs/phase-06-report.fa.md)
-and [requirements checklist](docs/requirements-checklist.md). The historical
-Phase 06 report records the then-pending documentation; final formal semantics,
-Hoare examples and the reviewed PDF are now included. Group identity and human
-presentation requirements remain explicitly unconfirmed.
+در [06_objects.nit](examples/06_objects.nit) متد move مختصات نمونهٔ Point را به ۳ و ۴ تغییر می‌دهد. در [07_inheritance.nit](examples/07_inheritance.nit) متغیر از نوع Animal و شیء در حال اجرا از کلاس Dog است، بنابراین متد Dog با خروجی Woof اجرا می‌شود. در [08_exceptions.nit](examples/08_exceptions.nit) catch پیام invalid value را از throw می‌گیرد و چاپ می‌کند.
+
+![خروجی واقعی برنامه‌های شیءگرایی و استثنا](docs/figures/demo/04-objects.png)
+
+### تطبیق الگو
+
+در [11_match.nit](examples/11_match.nit)، مقدار x برابر ۲ است و شاخهٔ 2 → "two" انتخاب می‌شود. شاخهٔ پایانی _ حالت پیش‌فرض را پوشش می‌دهد.
+
+![ورودی match و خروجی واقعی two](docs/figures/demo/05-match.png)
+
+### دموی ترکیبی
+
+[12_integration.nit](examples/12_integration.nit) چند قابلیت را در یک اجرای واقعی کنار هم می‌آورد. یک closure از راه مرجع، وضعیت مشترک را در سه فراخوانی map تغییر می‌دهد. در ادامه، حلقه متد بازنویسی‌شده را فراخوانی می‌کند، catch پیام آرگومان منفی را می‌گیرد و map دوم برچسب‌های match را برمی‌گرداند.
+
+![خروجی واقعی اجرای دموی ترکیبی](docs/figures/demo/09-integration.png)
+
+<a id="architecture"></a>
+
+## معماری و مسیر اجرا
+
+![نمودار مسیر تحلیل، تبدیل و اجرای NITLang](docs/figures/01_architecture.svg)
+
+1. [نقطهٔ ورود CLI](nitlang/__main__.py) فایل را می‌خواند و مراحل مشترک را راه می‌اندازد.
+2. [Lexer](nitlang/lexer.py) ورودی را به توکن‌هایی با شمارهٔ سطر و ستون می‌شکند.
+3. [Parser](nitlang/parser.py) با پایین‌روی بازگشتی ساختار برنامه و تقدم عملگرها را در [AST سطحی](nitlang/nodes.py) ثبت می‌کند.
+4. [Desugarer](nitlang/desugar.py) for و and را با سازه‌های هسته بیان می‌کند.
+5. [Type Checker](nitlang/checker.py) پیش از اجرا نوع عبارت‌ها، آرگومان‌ها، return، میدان‌ها و سازگاری وراثت را بررسی می‌کند.
+6. [Interpreter](nitlang/interpreter.py) AST هسته را با محیط‌های lexical و سلول‌های متغیر می‌پیماید. در مسیر VM، [Compiler](nitlang/compiler.py) دستورها را تولید می‌کند و [VM](nitlang/vm.py) آن‌ها را با شمارندهٔ برنامه و پشته اجرا می‌کند.
+
+<a id="language"></a>
+
+## رفتار زبان
+
+| موضوع | رفتار پیاده‌سازی | فایل برای پیگیری |
+| --- | --- | --- |
+| نوع‌ها و عملگرها | int، bool، string. ابتدا ضرب و تقسیم، سپس جمع و تفریق، سپس مقایسه، برابری و and. تقسیم صحیح به سمت صفر گرد می‌شود. | [Parser](nitlang/parser.py)، [Checker](nitlang/checker.py) |
+| محدوده و کنترل | let تعریف تازه می‌سازد. انتساب نزدیک‌ترین نام را تغییر می‌دهد. بلوک داخلی می‌تواند نام همسان تعریف کند. شرط if و while باید bool باشد. | [Environment](nitlang/environment.py)، [نمودار محیط](docs/figures/02_environment.svg) |
+| تابع و بازگشت | پارامترها اعلان نوع دارند. Checker نوع و تعداد آرگومان‌ها را کنترل می‌کند. استنتاج سادهٔ نوع بازگشتی در موارد قابل تعیین انجام می‌شود. برای بازگشت بازگشتی، اعلان صریح انتخاب مطمئن است. | [نمونهٔ تابع](examples/02_functions.nit) |
+| Closure و لیست | تابع مقدار درجه‌اول است. closure اتصال به سلول‌های محیط تعریف را نگه می‌دارد. لیست همگن است و map نتیجه‌ای به ترتیب اعضای ورودی می‌سازد. | [نمودار closure](docs/figures/03_closure.svg) |
+| حافظه و مرجع | نام a به یک Cell متصل است. ref a مقدارِ مرجعی به آن سلول می‌سازد. b := 20 مقصد مرجع را به‌روز می‌کند. | [مدل حافظه](nitlang/memory.py)، [نمودار](docs/figures/04_memory.svg) |
+| تبدیل سطح به هسته | for دو کران را یک بار می‌خواند و با while و شمارندهٔ داخلی اجرا می‌شود. هر تکرار اتصال محلی تازه دارد. and با عبارت شرطی به ارزیابی اتصال‌کوتاه تبدیل می‌شود. | [نمودار تبدیل](docs/figures/05_desugaring.svg) |
+| شیءگرایی | new برای هر شیء سلول‌های میدان جداگانه می‌سازد. init مقداردهی می‌کند. فرزند یک والد دارد و پیاده‌سازی متد هنگام اجرا از کلاس واقعی گیرنده انتخاب می‌شود. | [نمودار dispatch](docs/figures/06_dispatch.svg) |
+| استثنا | throw یک string می‌فرستد و catch آن را در محدودهٔ handler می‌گیرد. خطاهای داخلی اجرا مانند تقسیم بر صفر دستهٔ Runtime Error خود را دارند. | [نمونهٔ استثنا](examples/08_exceptions.nit) |
+| ارزیابی تابع | آرگومان‌ها از چپ به راست و پیش از ورود به بدنه ارزیابی می‌شوند. هر آرگومان در سلول پارامتر تازه قرار می‌گیرد. عبور مقدار مرجع اجازه می‌دهد همان مقصد مشترک تغییر کند. | [قاعدهٔ فراخوانی](docs/formal-semantics.md) |
+| افزونهٔ Pattern Matching | subject یک بار ارزیابی می‌شود. اولین الگوی هم‌نوع و هم‌مقدار اجرا می‌شود. وجود یک _ در انتها الزامی و نوع نتیجهٔ همهٔ شاخه‌ها بررسی می‌شود. | [نمونهٔ match](examples/11_match.nit) |
+
+### خطاها و بررسی ایستا
+
+Syntax Error برای دستور نامعتبر، Type Error برای ناسازگاری نوع یا نام نامعتبر، Runtime Error برای خطای کنترل‌شدهٔ زمان اجرا و Unsupported Feature برای قابلیت خارج از VM گزارش می‌شوند. Checker کل برنامه را پیش از شروع اجرای print بررسی می‌کند. در مثال زیر، اعلان سطر دوم از نوع int است و مقدار string می‌گیرد. پیام خطا در سطر دوم ثبت می‌شود و start چاپ نمی‌شود.
+
+![ورودی نامعتبر، خطای واقعی نوع و کد خروج 1](docs/figures/demo/07-type-error.png)
+
+<a id="vm"></a>
+
+## ماشین مجازی و بایت‌کد
+
+![نمودار شمارندهٔ برنامه و پشتهٔ ماشین مجازی](docs/figures/07_vm_stack.svg)
+
+در [10_vm_trace.nit](examples/10_vm_trace.nit)، PUSH_CONST مقدار ۲ را روی پشته می‌گذارد و DEFINE آن را به x متصل می‌کند. LOAD و PUSH_CONST دو عملوند ۲ و ۳ را روی پشته می‌گذارند. ADD آن‌ها را برمی‌دارد و ۵ را می‌گذارد، PRINT آن را چاپ می‌کند و HALT اجرای برنامه را پایان می‌دهد. جهش‌ها با آدرس دستور کنترل می‌شوند و DEFINE، STORE و دستورهای ورود و خروج دامنه، رفتار shadowing را حفظ می‌کنند. شرح ۲۰ opcode و جدول اثر هر دستور بر پشته در [مستند بایت‌کد](docs/bytecode.md) آمده است.
+
+![ورودی، listing واقعی بایت‌کد و خروجی اجرای VM](docs/figures/demo/06-bytecode.png)
+
+<a id="semantics"></a>
+
+## معناشناسی و منطق هور
+
+[معناشناسی رسمی](docs/formal-semantics.md) چهار قاعدهٔ عملیاتی برای محاسبه، جست‌وجوی نام، شرط و فراخوانی تابع تعریف می‌کند. ρ نام‌ها را به موقعیت حافظه وصل می‌کند و σ مقدار فعلی هر موقعیت را نگه می‌دارد. بخش دلالتی، معنای عبارت‌های خالص را با مقداردهی به متغیرها تعریف می‌کند. [نمونهٔ اجرایی مربوط](examples/17_semantics.nit) رفتار این قواعد را روی چند ورودی نشان می‌دهد.
+
+[منطق هور](docs/hoare-logic.md) برای انتساب، پیش‌شرط x = 7 و پس‌شرط x = 12 را با برنامهٔ x = x + 5 بررسی می‌کند. برای حلقهٔ جمع ۱ تا n، پیش‌شرط n ≥ 0 است. ناوردای 0 ≤ i ≤ n و 2 × sum = i × (i + 1) در هر تکرار حفظ می‌شود. عبارت n − i با هر دور یک واحد کم می‌شود و خروج از حلقه i = n را نتیجه می‌دهد.
+
+![خروجی واقعی نمونه‌های انتساب و حلقه در VM](docs/figures/demo/10-hoare.png)
+
+<a id="tests"></a>
+
+## آزمون‌ها و پوشش مثال‌ها
+
+با Python **3.13.13** روی Windows، **۲۷۸ آزمون** بدون خطا یا شکست گذشت. هر **۱۷ مثال** با Interpreter اجرا شد. **۶ مثال** قابل اجرا روی VM هم آزمایش شدند و خروجی آن‌ها با مفسر یکسان بود. تست‌ها از unittest استفاده می‌کنند و شامل رفتار مثبت، خطاهای syntax/type/runtime، سازه‌های ترکیبی و هم‌ارزی دو backend روی زیرمجموعهٔ مشترک‌اند. [مجموعهٔ تست‌ها](tests/) · [گزارش متنی آزمون‌ها](docs/figures/test-results.txt)
+
+![خلاصهٔ نتیجهٔ اجرای واقعی unittest](docs/figures/demo/08-tests.png)
+
+| فایل ورودی | کاربرد و نتیجهٔ شاخص | مسیر اجرا |
+| --- | --- | --- |
+| [01_basics](examples/01_basics.nit) | تقدم عملگرها، 70 | Interpreter / VM |
+| [02_functions](examples/02_functions.nit) | تابع، فراخوانی و factorial، 120 | Interpreter |
+| [03_functional](examples/03_functional.nit) | تابع درجه‌اول، closure و map، فهرست [2, 4, 6, 8] | Interpreter |
+| [04_references](examples/04_references.nit) | alias و سلول نگه‌داری‌شده، 99 | Interpreter |
+| [05_desugaring](examples/05_desugaring.nit) | حلقهٔ بازه‌ای، حلقهٔ تو‌در‌تو و and | Interpreter |
+| [06_objects](examples/06_objects.nit) | مقداردهی و تغییر مختصات به ۳ و ۴ | Interpreter |
+| [07_inheritance](examples/07_inheritance.nit) | dispatch از کلاس واقعی، Woof | Interpreter |
+| [08_exceptions](examples/08_exceptions.nit) | گرفتن پیام invalid value | Interpreter |
+| [09_vm](examples/09_vm.nit) | شرط، حلقه، shadowing و چاپ vm ready | Interpreter / VM |
+| [10_vm_trace](examples/10_vm_trace.nit) | بایت‌کد قابل دنبال‌کردن، خروجی ۵ | Interpreter / VM / listing |
+| [11_match](examples/11_match.nit) | تطبیق literal، two | Interpreter |
+| [12_integration](examples/12_integration.nit) | closure، map، reference، وراثت، match و catch | Interpreter |
+| [13_pdf_examples](examples/13_pdf_examples.nit) | بازاجرای یکپارچهٔ نمونه‌های صورت تمرین | Interpreter |
+| [14_vm_integration](examples/14_vm_integration.nit) | ترکیب سازه‌های مجاز VM، 14، local، 14 | Interpreter / VM |
+| [15_hoare_assignment](examples/15_hoare_assignment.nit) | نمونهٔ انتساب با پس‌شرط x = 12 | Interpreter / VM |
+| [16_hoare_loop](examples/16_hoare_loop.nit) | جمع اعداد ۱ تا ۵، خروجی ۱۵ | Interpreter / VM |
+| [17_semantics](examples/17_semantics.nit) | محاسبه، lookup، شرط، فراخوانی و تقسیم صحیح | Interpreter |
+
+<a id="repository"></a>
+
+## ساختار مخزن و محدودیت‌ها
+
+~~~text
+nitlang/        پیاده‌سازی زبان، مفسر، کامپایلر و VM
+tests/          تست‌های واحد، منفی، یکپارچگی و VM
+examples/       برنامه‌های قابل اجرا با پسوند .nit
+docs/           صورت تمرین، گزارش، اسلایدها و مستندات فنی
+docs/figures/   نمودارهای معماری، لاگ‌ها و تصاویر ثبت اجرا
+docs/scripts/   ابزارهای اختیاری تولید، اجرا و بررسی مستندات
+font/           راهنمای فونت و محل نگهداری نسخه‌های مجاز محلی
+~~~
+
+- زیرمجموعهٔ VM مقادیر پایه، محاسبات، مقایسه، متغیر و کنترل جریان را پوشش می‌دهد. تابع، لیست، مرجع، کلاس، استثنا و match در Interpreter اجرا می‌شوند. انتخاب VM برای آن‌ها پیام Unsupported Feature می‌دهد.
+- کلاس‌ها در سطح بالای برنامه تعریف می‌شوند، والد پیش از فرزند تعریف می‌شود و super پشتیبانی نمی‌شود. مرجع‌گیری روی متغیر انجام می‌شود و نوع مقصد ثابت است.
+- لیست‌ها از ساخت، چاپ و map پشتیبانی می‌کنند. اندیس‌گذاری و تغییر مستقیم عضو پیاده‌سازی نشده‌اند. برای یک عدد منفی می‌توان از عبارت 0 - 1 استفاده کرد.
+- افزونهٔ پیاده‌شده Pattern Matching است. طبق صورت تمرین، برای کار دونفره افزونهٔ دوم لازم است. اطلاعات اعضای گروه و دانشجو به‌صورت تأییدشده در دسترس نبود.
+- [راهنمای تمرین دفاع](docs/presentation-guide.md) مسیر دمو و پرسش‌های مفهومی را دارد. صفحهٔ ۱۶ صورت تمرین مقررات جلسه، از جمله استفاده از AI در ارائه، را توضیح می‌دهد.
+- [منبع گزارش](docs/report-source.html)، [روش بازسازی](docs/report-build.md) و [جدول پوشش الزامات](docs/requirements-checklist.md) برای بررسی و پیگیری جزئیات در دسترس‌اند. فایل خام فونت‌های تجاری جزو بستهٔ ارسال نیست.
