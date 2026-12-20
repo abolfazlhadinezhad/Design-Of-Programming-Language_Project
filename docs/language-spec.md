@@ -1,6 +1,6 @@
 # NITLang language specification — Final implementation
 
-This document describes the implemented subset of the locally supplied `docs/PROJECT.pdf`. The PDF remains authoritative for the course project. The required bytecode subset and literal Pattern Matching extension are implemented. Final [formal semantics](formal-semantics.md), [Hoare logic](hoare-logic.md), and the [Persian academic report](report.pdf) document the actual behavior and limitations. Group size remains unconfirmed and assumed individual.
+This document describes the implemented subset of the locally supplied project PDF. The required bytecode subset and two advanced extensions, Pattern Matching and explicit Lazy Evaluation, are implemented. Final [formal semantics](formal-semantics.md), [Hoare logic](hoare-logic.md), and the [Persian academic report](report.pdf) document behavior and limitations. The [two-person team contribution record](../CONTRIBUTIONS.md) lists the members and responsibilities.
 
 ## Running programs
 
@@ -349,10 +349,19 @@ processed normally. The interpreter directly implements ordered, type-exact
 matching and has a controlled fallback error for an unexhaustive AST if the
 checker is bypassed. VM/listing modes report **Unsupported Feature** for Match.
 
-No explicit team size was found in project metadata. Phase 06 therefore assumes
-an individual project and selects only this extension. Limited lazy evaluation
-is not implemented; calls remain eager/call-by-value. If a two-person group is
-later confirmed, the second-extension requirement must be addressed separately.
+## Explicit Lazy Evaluation extension
+
+`lazy(expression)` constructs a suspended expression with a captured lexical
+environment and static type `lazy[T]`, where `T` is the expression's type.
+`force(value)` accepts a lazy value and returns `T`. The first successful force
+evaluates the saved expression and caches the result; later forces reuse it.
+Aliases share the cache. A failed evaluation may be retried if execution continues,
+and cyclic forcing reports a controlled runtime error. The checker validates
+the deferred expression immediately, including unused expressions and type
+annotations. Ordinary function calls remain eager and call-by-value. Both
+extensions are supported by the tree-walk interpreter; the VM reports unsupported
+features for their AST nodes. See [extension design and tests](extensions.md).
+
 
 Homogeneity is checked recursively. For example, `[[[]], [[1]]]` has type
 `list[list[list[int]]]`; empty nested lists do not erase known element types.

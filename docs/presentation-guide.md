@@ -75,7 +75,7 @@ opcode POP اضافه نشده، چون statementهای subset مقدار باق
 **Extension:** Match subject را یک بار و فقط arm منتخب را اجرا می‌کند؛
 اولین literal یکسان از نظر نوع و مقدار برنده است. wildcard نهایی
 الزامی و همهٔ armها statically checked هستند. bool با int یکی نیست.
-فرض فردی است؛ lazy extension دوم پیاده نشده است.
+افزونهٔ دوم Lazy Evaluation است: `lazy(e)` یک thunk با محیط lexical می‌سازد و `force` اولین نتیجهٔ موفق را ذخیره می‌کند. برای دمو `python -m nitlang examples/18_lazy.nit` را اجرا کنید. دو عضو طبق [CONTRIBUTIONS.md](../CONTRIBUTIONS.md) بخش‌های اصلی را ارائه می‌کنند.
 
 ## پرسش‌های تمرینی و پاسخ کوتاه
 

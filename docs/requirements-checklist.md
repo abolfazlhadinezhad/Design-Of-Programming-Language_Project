@@ -13,10 +13,7 @@
 - **Conditional**: الزام وابسته به تعداد اعضاست که هنوز مشخص نشده است.
 - **Human review**: مربوط به ارائه، تسلط و ارزیابی دانشجوست؛ با تست نرم‌افزار اثبات نمی‌شود.
 
-اطلاعات صریحی دربارهٔ تعداد اعضا یا فایل CONTRIBUTIONS موجود نیست.
-طبق درخواست فاز ششم، فعلاً **پروژه فردی فرض می‌شود**؛ این فرض، تأیید
-قطعی عضویت نیست. Pattern Matching تنها extension انتخاب‌شده است.
-اگر دونفره‌بودن بعداً مشخص شود، extension دوم و سهم اعضا لازم می‌شوند.
+این پروژه گروه دونفرهٔ ابولفضل هادی نژاد کریمی (40230212090) و یاسین واحدیان (40230112131) است. دو افزونهٔ Pattern Matching و Lazy Evaluation در زبان و زمان اجرا آزمایش شده‌اند. سهم اصلی هر عضو در [CONTRIBUTIONS.md](../CONTRIBUTIONS.md) آمده است.
 
 ## زبان، runtime و VM
 
@@ -76,8 +73,7 @@
 | مستندسازی instruction set؛ ص۱۲،۱۴ | Verified | `nitlang/bytecode.py`, `docs/bytecode.md` | `tests.test_vm.VirtualMachineTests.test_trace_records_real_pc_and_stack_before_each_instruction` | `examples/10_vm_trace.nit` | ISA و trace اجرایی موجود است؛ trace جای Formal Semantics نیست |
 | Extension واقعی در زبان و runtime؛ ص۱۳ | Verified | `nitlang/lexer.py`, `nitlang/parser.py`, `nitlang/nodes.py`, `nitlang/checker.py`, `nitlang/interpreter.py` | `tests.test_match.MatchTests.test_requested_match_example` | `examples/11_match.nit` | Pattern Matching؛ literal و wildcard، نه تابع کتابخانه‌ای |
 | تست و طراحی مستقل Extension؛ ص۱۳ | Verified | `docs/language-spec.md`, `tests/test_match.py`, `tests/test_match_parser.py` | `tests.test_match.MatchTests.test_subject_is_evaluated_exactly_once` | `examples/11_match.nit` | wildcard دقیقاً یکی و نهایی؛ همهٔ شاخه‌ها statically checked |
-| حداقل یک extension برای فردی؛ ص۱۳ | Verified under assumption | `nitlang/nodes.py`, `nitlang/interpreter.py` | `tests.test_match.MatchTests.test_first_matching_arm_wins_and_duplicate_literals_are_allowed` | `examples/11_match.nit` | فردی‌بودن فرض است، نه اطلاعات تأییدشده |
-| دو extension متفاوت برای دونفره؛ ص۱۳ | Conditional / not implemented | — | — | — | تعداد اعضا مشخص نیست؛ lazy افزوده نشده؛ اگر دونفره باشد الزام باز است |
+| دو extension متفاوت برای دونفره؛ ص۱۳ | Verified | `nitlang/nodes.py`, `nitlang/checker.py`, `nitlang/interpreter.py`, `docs/extensions.md` | `tests.test_match`, `tests.test_lazy` | `examples/11_match.nit`, `examples/18_lazy.nit` | Pattern Matching و Lazy Evaluation صریح با memoization |
 | Syntax/Type/Runtime Error مشخص و بدون crash معمول؛ ص۱۳–۱۴ | Verified for tested cases | `nitlang/errors.py`, `nitlang/__main__.py` | `tests.test_cli.CLITests.test_reports_syntax_type_and_undefined_name_errors_without_tracebacks` | `examples/13_pdf_examples.nit` | ادعای اثبات نبود هر crash ممکن نشده؛ خطاهای PDF و bytecode تست دارند |
 | Normal، boundary، scope، recursion، closure؛ ص۱۴ | Verified | `tests/test_interpreter.py`, `tests/test_functions_runtime.py`, `tests/test_integration.py` | `tests.test_integration.IntegrationTests.test_recursion_with_match_expression_and_boundary` | `examples/12_integration.nit` | ورودی‌های متفاوت و fact(0) در تست‌ها |
 | Type/Runtime Error، OOP، inheritance، exception، VM و extension tests؛ ص۱۴ | Verified | `tests/test_integration.py`, `tests/test_vm.py`, `tests/test_match.py` | `tests.test_integration.PDFAndIntegrationCLITests.test_pdf_invalid_programs_report_real_errors` | `examples/12_integration.nit`, `examples/14_vm_integration.nit` | تست‌های مثبت و منفی، نه فقط نمایش خروجی |
@@ -96,22 +92,16 @@
 | Hoare Logic: assignment؛ ص۱۲ | Documented; program verified | `docs/hoare-logic.md` | `tests.test_final_examples.FinalExampleTests.test_assignment_with_varied_initial_states` | `examples/15_hoare_assignment.nit` | pre/program/post و قاعدهٔ substitution؛ proof دستی، نه test به‌جای proof |
 | Hoare Logic: loop؛ ص۱۲ | Documented; program verified | `docs/hoare-logic.md` | `tests.test_final_examples.FinalExampleTests.test_loop_example_and_boundaries` | `examples/16_hoare_loop.nit` | invariant، حفظ، خروج و variant برای خاتمه؛ n صحیح نامنفی |
 | source، tests، samples و README؛ ص۱۴ | Prepared and verified | `README.md`, `nitlang/__main__.py`, `docs/figures/verification.json` | `tests.test_final_examples.FinalExampleTests.test_assignment_example` | `examples/13_pdf_examples.nit` | فایل خام فونت و صورت‌پروژه محلی/ignored باقی‌اند؛ حذف نشده‌اند |
-| گزارش کامل پروژه؛ ص۱۴ | Generated and reviewed | `docs/report.pdf`, `docs/report-source.html`, `docs/figures/report-qa.json` | — | `examples/17_semantics.nit` | ۲۴ صفحهٔ A4 رندر/بازبینی؛ مشخصات دانشجو خالی و گروه فرضی؛ PDF عمومی outlined است |
-| فایل CONTRIBUTIONS و سهم اعضا؛ ص۱۴–۱۵ | Conditional | فایل موجود نیست و نام/سهم عضوها معلوم نیست | — | — | تحت فرض فردی لازم نیست؛ اگر دونفره باشد باید اطلاعات واقعی ثبت شود |
-| گروه حداکثر دو نفر و انتخاب individual/2-person؛ ص۲،۱۵ | Unconfirmed / assumed individual | اطلاعات قطعی گروه در مخزن پیدا نشد | — | — | از تعداد commit یا ابزارهای AI، تعداد اعضا استنتاج نشده |
-| مسئولیت مشترک و تسلط اعضا در گروه دونفره؛ ص۲،۱۵ | Human review / conditional | گزارش‌های فازها می‌توانند کمک آموزشی باشند | — | — | قابل تأیید با تست خودکار نیست |
+| گزارش کامل پروژه؛ ص۱۴ | Generated and reviewed | `docs/report.pdf`, `docs/report-source.html`, `docs/figures/report-qa.json` | — | `examples/17_semantics.nit` | گزارش A4 با مشخصات گروه، معماری، دو افزونه و تصاویر اجرا |
+| فایل CONTRIBUTIONS و سهم اعضا؛ ص۱۴–۱۵ | Completed | `CONTRIBUTIONS.md` | — | — | تقسیم مسئولیت Front-End و Back-End طبق اطلاعات اعضا |
+| گروه حداکثر دو نفر و انتخاب individual/2-person؛ ص۲،۱۵ | Confirmed | `CONTRIBUTIONS.md` | — | — | گروه دونفره |
+| مسئولیت مشترک و تسلط اعضا در گروه دونفره؛ ص۲،۱۵ | Human review | گزارش‌های فازها و مستند افزونه‌ها | — | — | قابل تأیید با تست خودکار نیست |
+| نمایش مستقل مراحل CLI | Verified | `nitlang/__main__.py` | `tests.test_stage_cli` | `examples/10_vm_trace.nit` | token، AST، core AST، checker، bytecode و VM trace |
 | ارائهٔ حضوری، تسلط بر کد و پرسش‌وپاسخ؛ ص۱۵–۱۶ | Human review / pending | `docs/presentation-guide.md`, `docs/language-spec.md` | — | — | راهنمای تمرین آماده؛ هیچ ارائه/تسلط انسانی توسط agent تأیید نشده |
 | اجرای test caseهای دیده‌نشده بدون تغییر؛ ص۱۶ | Human review; integration evidence present | `tests/test_integration.py` | `tests.test_integration.IntegrationTests.test_closures_locals_and_reference_mutation_with_varied_inputs` | `examples/12_integration.nit` | تست‌های متنوع کمک می‌کنند؛ نتیجهٔ ارائهٔ آینده معلوم نیست |
 | مسئولیت کد و رعایت ضوابط منابع/AI؛ ص۱۶ | Human responsibility | کد و توضیحات قابل مطالعه‌اند؛ ادعای تسلط/اصالت اثبات‌نشده نشده | — | — | دانشجو باید کد را بفهمد؛ طبق PDF استفاده از AI در ارائه مجاز نیست |
 
 سایر extensionهای مجاز در صفحهٔ ۱۳ گزینهٔ انتخاب‌اند، نه الزام هم‌زمان:
-Lazy Evaluation، Type Inference پیشرفته، GC، CPS، Generics و Generator
-در این فاز انتخاب نشده‌اند. استنتاج ساختاری سادهٔ قبلی، به‌عنوان یک
-extension دوم شمرده نشده است.
-
-نتیجه: قابلیت‌های runtime، extension فردی و اسناد الزامی semantics،
-Hoare و گزارش، شواهد واقعی دارند و برای تحویل فنی آماده‌اند. وضعیت
-گروه همچنان فرضی است؛ اگر دونفره باشد extension دوم و CONTRIBUTIONS
-لازم می‌شود. مشخصات جلد و ارائهٔ انسانی توسط دانشجو تکمیل/تأیید می‌شوند.
+Type Inference پیشرفته، GC، CPS، Generics و Generator انتخاب نشده‌اند. قابلیت‌های runtime، دو افزونه، CONTRIBUTIONS، semantics، Hoare و گزارش برای گروه دونفره تکمیل شده‌اند. ارائه و تسلط انسانی در جلسهٔ درس ارزیابی می‌شوند.
 وضعیت push با مقایسهٔ SHA محلی و origin/main در خلاصهٔ تحویل نهایی
 اعلام می‌شود؛ وجود این checklist به‌تنهایی اثبات push یا تسلط انسانی نیست.
