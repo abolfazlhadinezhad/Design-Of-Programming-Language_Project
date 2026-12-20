@@ -25,6 +25,7 @@ class Parser:
                 self._error(self._peek(), "expected a newline between statements")
             self._skip_newlines()
         return statements
+    
 
     def _statement(self) -> Statement:
         if self._match("THROW"):
@@ -74,6 +75,10 @@ class Parser:
         if isinstance(expression, (Call, NewObject)):
             return ExpressionStatement(expression, token.line, token.column)
         self._error(token, "only function calls may be used as expression statements")
+
+
+
+
 
     def _let(self, keyword: Token) -> Let:
         name = self._consume("IDENTIFIER", "expected a variable name after 'let'")

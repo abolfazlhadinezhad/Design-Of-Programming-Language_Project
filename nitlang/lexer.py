@@ -77,6 +77,7 @@ class Lexer:
         self.start_column = 1
         self.tokens: list[Token] = []
 
+
     def scan_tokens(self) -> list[Token]:
         while not self._at_end():
             self.start = self.current
@@ -85,6 +86,7 @@ class Lexer:
             self._scan_token()
         self.tokens.append(Token("EOF", "", None, self.line, self.column))
         return self.tokens
+
 
     def _scan_token(self) -> None:
         char = self._advance()
@@ -107,16 +109,16 @@ class Lexer:
         elif char == ":" and self._match("="):
             self._add("COLON_EQUAL")
         elif char == "-" and self._match(">"):
-            self._add("ARROW")
+            self._add("ARROW")    
         elif char in SINGLE_CHAR_TOKENS:
             self._add(SINGLE_CHAR_TOKENS[char])
         elif char in "<>":
-            if self._match("="):
+            if self._match("="): # <= >=
                 self._add("LESS_EQUAL" if char == "<" else "GREATER_EQUAL")
-            else:
+            else: # < >
                 self._add("LESS" if char == "<" else "GREATER")
         elif char in "=!":
-            if self._match("="):
+            if self._match("="): # = == !=
                 self._add("EQUAL_EQUAL" if char == "=" else "NOT_EQUAL")
             elif char == "=":
                 self._add("EQUAL")
@@ -124,6 +126,9 @@ class Lexer:
                 self._error("expected '=' after '!'")
         else:
             self._error(f"unexpected character {char!r}")
+
+
+
 
     def _number(self) -> None:
         while self._peek().isdecimal():
@@ -161,6 +166,9 @@ class Lexer:
             self._error("unterminated string literal")
         self._advance()  # closing quote
         self._add("STRING", "".join(pieces))
+
+
+
 
     def _add(self, kind: str, value: object = None) -> None:
         text = self.source[self.start:self.current]
