@@ -80,6 +80,7 @@ class TypeChecker:
                         statement.column,
                         "throw payload must be string",
                     )
+
             elif isinstance(statement, TryCatch):
                 self._check_block(statement.body, scope, returns)
                 handler = Environment(scope)
@@ -89,8 +90,10 @@ class TypeChecker:
                     handler,
                     returns,
                 )
+
             elif isinstance(statement, ClassDeclaration):
                 self._check_class(statement, scope)
+
             elif isinstance(statement, FieldAssign):
                 expected = self._member_type(
                     statement.target,
@@ -110,6 +113,7 @@ class TypeChecker:
                         statement.column,
                         "field assignment has incompatible type",
                     )
+
             elif isinstance(statement, Let):
                 actual = self._expression_type(statement.initializer, scope)
                 self._require_value(
@@ -132,6 +136,7 @@ class TypeChecker:
                     statement.line,
                     statement.column,
                 )
+
             elif isinstance(statement, Assign):
                 binding = scope.find(statement.name)
                 if binding is None:
@@ -154,8 +159,10 @@ class TypeChecker:
                         statement.column,
                         f"cannot assign {self._show(actual)} to {self._show(expected)} variable '{statement.name}'",
                     )
+
             elif isinstance(statement, FunctionDeclaration):
                 self._check_function(statement, scope)
+
             elif isinstance(statement, ReferenceAssign):
                 target = self._expression_type(statement.target, scope)
                 if not isinstance(target, ReferenceType):
@@ -177,6 +184,7 @@ class TypeChecker:
                         statement.column,
                         f"reference expects {self._show(target.element)} but received {self._show(actual)}",
                     )
+
             elif isinstance(statement, Return):
                 if returns is None:
                     self._error(
@@ -192,8 +200,10 @@ class TypeChecker:
                         "map cannot be returned as a value",
                     )
                 returns.values.append(value_type)
+
             elif isinstance(statement, ExpressionStatement):
                 self._expression_type(statement.expression, scope)
+
             elif isinstance(statement, Print):
                 value_type = self._expression_type(statement.value, scope)
                 self._require_value(
@@ -202,8 +212,10 @@ class TypeChecker:
                     statement.column,
                     "print",
                 )
+
             elif isinstance(statement, Block):
                 self._check_block(statement, scope, returns)
+
             elif isinstance(statement, If):
                 condition_type = self._expression_type(statement.condition, scope)
                 if condition_type != "bool":
@@ -223,6 +235,7 @@ class TypeChecker:
                         scope,
                         returns,
                     )
+
             elif isinstance(statement, While):
                 condition_type = self._expression_type(statement.condition, scope)
                 if condition_type != "bool":
@@ -289,6 +302,7 @@ class TypeChecker:
                         function.column,
                         f"function '{function.name}' returns {self._show(actual)} but declares {self._show(result)}",
                     )
+
         elif not returns.values:
             result = VOID
         else:
@@ -322,6 +336,7 @@ class TypeChecker:
                 declaration.column,
                 "class declarations must be top-level",
             )
+
         if declaration.name in self.classes:
             self._error(
                 declaration.line,
@@ -394,8 +409,10 @@ class TypeChecker:
                 member.column,
                 "member access requires an object",
             )
+
         if member.name in receiver.fields:
             return receiver.fields[member.name]
+
         if not field_only and member.name != "init" and member.name in receiver.methods:
             return receiver.methods[member.name]
         self._error(
@@ -421,6 +438,7 @@ class TypeChecker:
                 "lazy expression",
             )
             return LazyType(result)
+
         if isinstance(expression, Force):
             result = self._expression_type(expression.value, scope)
             if not isinstance(result, LazyType):
@@ -430,6 +448,7 @@ class TypeChecker:
                     "force requires a lazy value",
                 )
             return result.element
+
         if isinstance(expression, Match):
             subject_type = self._expression_type(expression.subject, scope)
             if subject_type not in PRIMITIVES:
@@ -438,6 +457,7 @@ class TypeChecker:
                     expression.column,
                     "match subject must be int, bool, or string",
                 )
+
             if not expression.arms or expression.arms[-1].pattern is not None:
                 self._error(
                     expression.line,
@@ -453,6 +473,7 @@ class TypeChecker:
                             arm.column,
                             "wildcard must appear only as the final arm",
                         )
+
                 elif self._expression_type(arm.pattern, scope) != subject_type:
                     self._error(
                         arm.line,
@@ -478,8 +499,10 @@ class TypeChecker:
                     "match arm results",
                 )
             return result
+
         if isinstance(expression, Member):
             return self._member_type(expression, scope)
+
         if isinstance(expression, NewObject):
             info = self.classes.get(expression.name)
             if info is None:
@@ -496,6 +519,7 @@ class TypeChecker:
                 expression.column,
             )
             return info
+
         if isinstance(expression, ConditionalExpression):
             condition = self._expression_type(expression.condition, scope)
             if condition != "bool":
@@ -525,6 +549,7 @@ class TypeChecker:
                 expression.column,
                 "conditional branches",
             )
+
         if isinstance(expression, MakeReference):
             if not isinstance(expression.target, Variable):
                 self._error(
@@ -540,12 +565,15 @@ class TypeChecker:
                 "reference target",
             )
             return ReferenceType(target)
+
         if isinstance(expression, Literal):
             if type(expression.value) is bool:
                 return "bool"
+
             if type(expression.value) is int:
                 return "int"
             return "string"
+
         if isinstance(expression, Variable):
             if expression.name == "map":
                 return MAP_BUILTIN
@@ -557,6 +585,7 @@ class TypeChecker:
                     f"undefined variable '{expression.name}'",
                 )
             return cast(ValueType, binding.values[expression.name].value)
+
         if isinstance(expression, Lambda):
             parameter_types = tuple(self._annotation_type(param.annotation) for param in expression.parameters)
             local = Environment(scope)
@@ -576,6 +605,7 @@ class TypeChecker:
                 "lambda result",
             )
             return FunctionType(parameter_types, result)
+
         if isinstance(expression, ListLiteral):
             if not expression.elements:
                 return ListType(NEVER)
@@ -601,6 +631,7 @@ class TypeChecker:
                     element.column,
                 )
             return ListType(element_type)
+
         if isinstance(expression, Call):
             return self._call_type(expression, scope)
 
@@ -621,6 +652,7 @@ class TypeChecker:
                     f"operator '{operator}' requires int operands",
                 )
             return "int"
+
         if operator in {"<", ">", "<=", ">="}:
             if left_type != "int" or right_type != "int":
                 self._error(
@@ -629,6 +661,7 @@ class TypeChecker:
                     f"operator '{operator}' requires int operands",
                 )
             return "bool"
+
         if left_type not in PRIMITIVES or left_type != right_type:
             self._error(
                 expression.line,
@@ -653,18 +686,21 @@ class TypeChecker:
                     call.column,
                     "map's first argument must be a one-parameter function",
                 )
+
             if not isinstance(list_type, ListType):
                 self._error(
                     call.line,
                     call.column,
                     "map's second argument must be a list",
                 )
+
             if function_type.result is None or function_type.result == VOID:
                 self._error(
                     call.line,
                     call.column,
                     "map's function must return a value",
                 )
+
             if list_type.element != NEVER and not self._assignable(function_type.parameters[0], list_type.element):
                 self._error(
                     call.line,
@@ -696,6 +732,7 @@ class TypeChecker:
                 column,
                 "recursive or forward calls need an explicit result type",
             )
+
         if len(arguments) != len(signature.parameters):
             self._error(
                 line,
@@ -722,10 +759,13 @@ class TypeChecker:
     def _annotation_type(self, annotation: TypeAnnotation, allow_void: bool = False) -> ValueType:
         if annotation.name in self.classes:
             return self.classes[annotation.name]
+
         if annotation.name == "ref" and annotation.element is not None:
             return ReferenceType(self._annotation_type(annotation.element))
+
         if annotation.name == "lazy" and annotation.element is not None:
             return LazyType(self._annotation_type(annotation.element))
+
         if annotation.name in PRIMITIVES or (allow_void and annotation.name == VOID):
             if annotation.parameters or annotation.element is not None or annotation.result is not None:
                 self._error(
@@ -734,9 +774,11 @@ class TypeChecker:
                     "malformed primitive type annotation",
                 )
             return annotation.name
+
         if annotation.name == "list" and annotation.element is not None:
             element = self._annotation_type(annotation.element)
             return ListType(element)
+
         if annotation.name == "fn" and annotation.result is not None:
             parameters = tuple(self._annotation_type(param) for param in annotation.parameters)
             result = self._annotation_type(annotation.result, allow_void=True)
@@ -750,14 +792,17 @@ class TypeChecker:
     def _assignable(self, expected: ValueType, actual: ValueType) -> bool:
         if expected == actual:
             return True
+
         if isinstance(expected, ClassType) and isinstance(actual, ClassType):
             ancestor = actual.parent
             while ancestor is not None:
                 if ancestor is expected:
                     return True
                 ancestor = ancestor.parent
+
         if isinstance(expected, ListType) and isinstance(actual, ListType):
             return actual.element == NEVER or self._assignable(expected.element, actual.element)
+
         if isinstance(expected, LazyType) and isinstance(actual, LazyType):
             return self._assignable(expected.element, actual.element)
         return False
@@ -773,18 +818,22 @@ class TypeChecker:
         # Find a shared type for expression branches and list elements.
         if left == right:
             return left
+
         if isinstance(left, ClassType) and isinstance(right, ClassType):
             ancestor: ClassType | None = left
             while ancestor is not None:
                 if self._assignable(ancestor, right):
                     return ancestor
                 ancestor = ancestor.parent
+
         if isinstance(left, ListType) and isinstance(right, ListType):
             if left.element == NEVER:
                 return right
+
             if right.element == NEVER:
                 return left
             return ListType(self._join(left.element, right.element, line, column, context))
+
         if isinstance(left, LazyType) and isinstance(right, LazyType):
             return LazyType(self._join(left.element, right.element, line, column, context))
         self._error(
@@ -814,11 +863,14 @@ class TypeChecker:
         for statement in statements:
             if isinstance(statement, (Return, Throw)):
                 return True
+
             if isinstance(statement, TryCatch):
                 if self._always_returns(statement.body.statements) and self._always_returns(statement.handler.statements):
                     return True
+
             if isinstance(statement, Block) and self._always_returns(statement.statements):
                 return True
+
             if isinstance(statement, If) and statement.else_block is not None:
                 if self._always_returns(statement.then_block.statements) and self._always_returns(statement.else_block.statements):
                     return True
@@ -828,12 +880,16 @@ class TypeChecker:
     def _show(value_type: ValueType) -> str:
         if isinstance(value_type, ClassType):
             return value_type.name
+
         if isinstance(value_type, ReferenceType):
             return f"ref[{TypeChecker._show(value_type.element)}]"
+
         if isinstance(value_type, LazyType):
             return f"lazy[{TypeChecker._show(value_type.element)}]"
+
         if isinstance(value_type, ListType):
             return f"list[{TypeChecker._show(value_type.element)}]"
+
         if isinstance(value_type, FunctionType):
             parameters = ", ".join(TypeChecker._show(param) for param in value_type.parameters)
             result = "<inferred>" if value_type.result is None else TypeChecker._show(value_type.result)

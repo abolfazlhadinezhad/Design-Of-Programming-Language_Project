@@ -28,12 +28,13 @@ class Parser:
                 )
             self._skip_newlines()
         return statements
-    
+
 
     def _statement(self) -> Statement:
         if self._match("THROW"):
             token = self._previous()
             return Throw(self._expression(), token.line, token.column)
+
         if self._match("TRY"):
             token = self._previous()
             body = self._required_block("expected a block after 'try'")
@@ -48,24 +49,34 @@ class Parser:
                 token.line,
                 token.column,
             )
+
         if self._match("CLASS"):
             return self._class(self._previous())
+
         if self._match("LET"):
             return self._let(self._previous())
+
         if self._match("FUNC"):
             return self._function(self._previous())
+
         if self._match("RETURN"):
             return self._return(self._previous())
+
         if self._match("PRINT"):
             return self._print(self._previous())
+
         if self._match("IF"):
             return self._if(self._previous())
+
         if self._match("WHILE"):
             return self._while(self._previous())
+
         if self._match("FOR"):
             return self._for(self._previous())
+
         if self._match("LEFT_BRACE"):
             return self._block(self._previous())
+
         if self._check("IDENTIFIER") and self._check_next("EQUAL"):
             name = self._advance()
             self._advance()  # '='
@@ -91,6 +102,7 @@ class Parser:
                 token.line,
                 token.column,
             )
+
         if self._match("COLON_EQUAL"):
             self._skip_newlines()
             return ReferenceAssign(
@@ -99,6 +111,7 @@ class Parser:
                 token.line,
                 token.column,
             )
+
         if isinstance(expression, (Call, NewObject, Force)):
             return ExpressionStatement(expression, token.line, token.column)
         self._error(
@@ -153,6 +166,7 @@ class Parser:
                 field = self._consume("IDENTIFIER", "expected a field name")
                 self._consume("COLON", "expected a type annotation for the field")
                 fields.append(FieldDeclaration(field.lexeme, self._type_annotation(), field.line, field.column))
+
             elif self._match("FUNC"):
                 methods.append(self._function(self._previous()))
             else:
@@ -160,6 +174,7 @@ class Parser:
                     self._peek(),
                     "class bodies contain typed fields and methods",
                 )
+
             if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
                 self._error(
                     self._peek(),
@@ -206,23 +221,28 @@ class Parser:
     def _type_annotation(self) -> TypeAnnotation:
         if self._match("IDENTIFIER"):
             return TypeAnnotation(self._previous().lexeme, [])
+
         if self._match("REF"):
             self._consume("LEFT_BRACKET", "expected '[' after reference type")
             element = self._type_annotation()
             self._consume("RIGHT_BRACKET", "expected ']' after reference target type")
             return TypeAnnotation("ref", [], element=element)
+
         if self._match("LAZY"):
             self._consume("LEFT_BRACKET", "expected '[' after 'lazy'")
             element = self._type_annotation()
             self._consume("RIGHT_BRACKET", "expected ']' after lazy value type")
             return TypeAnnotation("lazy", [], element=element)
+
         if self._match("TYPE"):
             return TypeAnnotation(self._previous().lexeme, [])
+
         if self._match("LIST"):
             self._consume("LEFT_BRACKET", "expected '[' after 'list'")
             element = self._type_annotation()
             self._consume("RIGHT_BRACKET", "expected ']' after list element type")
             return TypeAnnotation("list", [], element=element)
+
         if self._match("FN"):
             self._consume("LEFT_PAREN", "expected '(' after 'fn'")
             parameters: list[TypeAnnotation] = []
@@ -398,8 +418,10 @@ class Parser:
         if self._match("INTEGER", "STRING", "BOOLEAN"):
             token = self._previous()
             expression = Literal(token.value, token.line, token.column)
+
         elif self._match("MATCH"):
             expression = self._match_expression(self._previous())
+
         elif self._match("LAZY", "FORCE"):
             token = self._previous()
             self._consume("LEFT_PAREN", "expected '(' after lazy or force")
@@ -409,9 +431,11 @@ class Parser:
             self._consume("RIGHT_PAREN", "expected ')' after lazy or force operand")
             node = Lazy if token.kind == "LAZY" else Force
             expression = node(value, token.line, token.column)
+
         elif self._match("IDENTIFIER", "MAP", "THIS"):
             token = self._previous()
             expression = Variable(token.lexeme, token.line, token.column)
+
         elif self._match("NEW"):
             token = self._previous()
             name = self._consume("IDENTIFIER", "expected a class name after 'new'")
@@ -422,6 +446,7 @@ class Parser:
                 token.line,
                 token.column,
             )
+
         elif self._match("LAMBDA"):
             token = self._previous()
             parameters = self._parameters()
@@ -433,11 +458,13 @@ class Parser:
                 token.line,
                 token.column,
             )
+
         elif self._match("LEFT_PAREN"):
             self._skip_newlines()
             expression = self._expression()
             self._skip_newlines()
             self._consume("RIGHT_PAREN", "expected ')' after the expression")
+
         elif self._match("LEFT_BRACKET"):
             token = self._previous()
             expression = self._list_literal(token)
@@ -458,9 +485,11 @@ class Parser:
             token = self._peek()
             if self._match("INTEGER", "STRING", "BOOLEAN"):
                 pattern = Literal(token.value, token.line, token.column)
+
             elif self._match("MINUS"):
                 integer = self._consume("INTEGER", "expected an integer literal after '-' in a pattern")
                 pattern = Literal(-integer.value, token.line, token.column)
+
             elif self._check("IDENTIFIER") and token.lexeme == "_":
                 self._advance()
                 pattern = None
@@ -491,6 +520,7 @@ class Parser:
                     name.line,
                     name.column,
                 )
+
             elif self._match("LEFT_PAREN"):
                 opening = self._previous()
                 expression = Call(

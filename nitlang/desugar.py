@@ -36,32 +36,39 @@ class Desugarer:
                 statement,
                 value=self._expression(statement.value),
             )
+
         if isinstance(statement, TryCatch):
             return replace(
                 statement,
                 body=self._block(statement.body),
                 handler=self._block(statement.handler),
             )
+
         if isinstance(statement, ClassDeclaration):
             return replace(
                 statement,
                 methods=[self._statement(method) for method in statement.methods],
             )
+
         if isinstance(statement, FieldAssign):
             return replace(
                 statement,
                 target=self._expression(statement.target),
                 value=self._expression(statement.value),
             )
+
         if isinstance(statement, For):
             return self._for(statement)
+
         if isinstance(statement, Block):
             return self._block(statement)
+
         if isinstance(statement, FunctionDeclaration):
             return replace(
                 statement,
                 body=self._block(statement.body),
             )
+
         if isinstance(statement, If):
             return replace(
                 statement,
@@ -69,38 +76,45 @@ class Desugarer:
                 then_block=self._block(statement.then_block),
                 else_block=self._block(statement.else_block) if statement.else_block else None,
             )
+
         if isinstance(statement, While):
             return replace(
                 statement,
                 condition=self._expression(statement.condition),
                 body=self._block(statement.body),
             )
+
         if isinstance(statement, Let):
             return replace(
                 statement,
                 initializer=self._expression(statement.initializer),
             )
+
         if isinstance(statement, ReferenceAssign):
             return replace(
                 statement,
                 target=self._expression(statement.target),
                 value=self._expression(statement.value),
             )
+
         if isinstance(statement, Assign):
             return replace(
                 statement,
                 value=self._expression(statement.value),
             )
+
         if isinstance(statement, Return):
             return replace(
                 statement,
                 value=self._expression(statement.value) if statement.value is not None else None,
             )
+
         if isinstance(statement, Print):
             return replace(
                 statement,
                 value=self._expression(statement.value),
             )
+
         if isinstance(statement, ExpressionStatement):
             return replace(
                 statement,
@@ -114,22 +128,26 @@ class Desugarer:
                 expression,
                 value=self._expression(expression.value),
             )
+
         if isinstance(expression, Match):
             return replace(
                 expression,
                 subject=self._expression(expression.subject),
                 arms=[replace(arm, body=self._expression(arm.body)) for arm in expression.arms],
             )
+
         if isinstance(expression, Member):
             return replace(
                 expression,
                 receiver=self._expression(expression.receiver),
             )
+
         if isinstance(expression, NewObject):
             return replace(
                 expression,
                 arguments=[self._expression(arg) for arg in expression.arguments],
             )
+
         if isinstance(expression, And):
             return ConditionalExpression(
                 self._expression(expression.left),
@@ -138,6 +156,7 @@ class Desugarer:
                 expression.line,
                 expression.column,
             )
+
         if isinstance(expression, ConditionalExpression):
             return replace(
                 expression,
@@ -145,30 +164,36 @@ class Desugarer:
                 then_value=self._expression(expression.then_value),
                 else_value=self._expression(expression.else_value),
             )
+
         if isinstance(expression, (Literal, Variable)):
             return expression
+
         if isinstance(expression, Binary):
             return replace(
                 expression,
                 left=self._expression(expression.left),
                 right=self._expression(expression.right),
             )
+
         if isinstance(expression, Lambda):
             return replace(
                 expression,
                 body=self._expression(expression.body),
             )
+
         if isinstance(expression, Call):
             return replace(
                 expression,
                 callee=self._expression(expression.callee),
                 arguments=[self._expression(arg) for arg in expression.arguments],
             )
+
         if isinstance(expression, ListLiteral):
             return replace(
                 expression,
                 elements=[self._expression(item) for item in expression.elements],
             )
+
         if isinstance(expression, MakeReference):
             return replace(
                 expression,

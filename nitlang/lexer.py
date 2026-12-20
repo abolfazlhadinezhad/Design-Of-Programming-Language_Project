@@ -94,34 +94,45 @@ class Lexer:
         char = self._advance()
         if char in " \t\f":
             return
+
         if char == "\r":
             if self._peek() == "\n":
                 self._advance()
             self._newline()
             self._add("NEWLINE")
+
         elif char == "\n":
             self._newline()
             self._add("NEWLINE")
+
         elif char.isdecimal():
             self._number()
+
         elif char == '"':
             self._string()
+
         elif char.isalpha() or char == "_":
             self._identifier()
+
         elif char == ":" and self._match("="):
             self._add("COLON_EQUAL")
+
         elif char == "-" and self._match(">"):
-            self._add("ARROW")    
+            self._add("ARROW")
+
         elif char in SINGLE_CHAR_TOKENS:
             self._add(SINGLE_CHAR_TOKENS[char])
+
         elif char in "<>":
             if self._match("="): # <= >=
                 self._add("LESS_EQUAL" if char == "<" else "GREATER_EQUAL")
             else: # < >
                 self._add("LESS" if char == "<" else "GREATER")
+
         elif char in "=!":
             if self._match("="): # = == !=
                 self._add("EQUAL_EQUAL" if char == "=" else "NOT_EQUAL")
+
             elif char == "=":
                 self._add("EQUAL")
             else:
@@ -155,6 +166,7 @@ class Lexer:
             char = self._advance()
             if char in "\r\n":
                 self._error("string literal cannot cross a line")
+
             if char == "\\":
                 if self._at_end():
                     self._error("unterminated escape in string literal")

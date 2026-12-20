@@ -115,10 +115,12 @@ def main(arguments: list[str] | None = None) -> int:
             for name in checker.classes:
                 print(f"  {name}: class")
             return 0
+
         if options.vm or options.bytecode or options.vm_trace:
             instructions = Compiler().compile(program)
             if options.bytecode:
                 print(disassemble(instructions))
+
             elif options.vm_trace:
                 print(f"{'PC':<4} {'INSTRUCTION':<24} STACK BEFORE")
                 VirtualMachine(output=lambda value: None, trace=_show_vm_step).run(instructions)

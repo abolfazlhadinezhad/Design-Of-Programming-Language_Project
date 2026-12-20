@@ -95,6 +95,7 @@ class Interpreter:
                     statement.column,
                 )
             raise _ThrownSignal(payload, statement.line, statement.column)
+
         elif isinstance(statement, TryCatch):
             try:
                 self._execute_block(statement.body, scope)
@@ -103,6 +104,7 @@ class Interpreter:
                 handler.define(statement.name, thrown.payload)
                 for child in statement.handler.statements:
                     self._execute(child, handler)
+
         elif isinstance(statement, ClassDeclaration):
             parent = self.classes.get(statement.parent) if statement.parent is not None else None
             if statement.parent is not None and parent is None:
@@ -117,6 +119,7 @@ class Interpreter:
             methods.update({method.name: FunctionValue(method.parameters, method.body, scope.capture())
                             for method in statement.methods})
             self.classes[statement.name] = ClassValue(statement.name, fields, methods)
+
         elif isinstance(statement, FieldAssign):
             receiver = self._instance(
                 self._evaluate(statement.target.receiver, scope),
@@ -130,8 +133,10 @@ class Interpreter:
                     statement.column,
                 )
             receiver.fields[statement.target.name].value = self._evaluate(statement.value, scope)
+
         elif isinstance(statement, Let):
             scope.define(statement.name, self._evaluate(statement.initializer, scope))
+
         elif isinstance(statement, Assign):
             value = self._evaluate(statement.value, scope)
             if not scope.assign(statement.name, value):
@@ -140,6 +145,7 @@ class Interpreter:
                     statement.line,
                     statement.column,
                 )
+
         elif isinstance(statement, FunctionDeclaration):
             function = FunctionValue(
                 statement.parameters,
@@ -149,6 +155,7 @@ class Interpreter:
             scope.define(statement.name, function)
             # Include the function's own binding so recursive calls can find it.
             function.closure = scope.capture()
+
         elif isinstance(statement, ReferenceAssign):
             target = self._evaluate(statement.target, scope)
             if not isinstance(target, Reference):
@@ -158,20 +165,27 @@ class Interpreter:
                     statement.column,
                 )
             target.target.value = self._evaluate(statement.value, scope)
+
         elif isinstance(statement, Return):
             value = None if statement.value is None else self._evaluate(statement.value, scope)
             raise _ReturnSignal(value)
+
         elif isinstance(statement, ExpressionStatement):
             self._evaluate(statement.expression, scope)
+
         elif isinstance(statement, Print):
             self.output(self._format(self._evaluate(statement.value, scope)))
+
         elif isinstance(statement, Block):
             self._execute_block(statement, scope)
+
         elif isinstance(statement, If):
             if self._evaluate(statement.condition, scope):
                 self._execute_block(statement.then_block, scope)
+
             elif statement.else_block is not None:
                 self._execute_block(statement.else_block, scope)
+
         elif isinstance(statement, While):
             while self._evaluate(statement.condition, scope):
                 self._execute_block(statement.body, scope)
@@ -190,6 +204,7 @@ class Interpreter:
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
         if isinstance(expression, Lazy):
             return LazyValue(expression.value, scope.capture())
+
         if isinstance(expression, Force):
             deferred = self._evaluate(expression.value, scope)
             if not isinstance(deferred, LazyValue):
@@ -198,12 +213,14 @@ class Interpreter:
                     expression.line,
                     expression.column,
                 )
+
             if deferred.evaluating:
                 raise RuntimeError(
                     "cyclic lazy evaluation",
                     expression.line,
                     expression.column,
                 )
+
             if not deferred.ready:
                 deferred.evaluating = True
                 try:
@@ -213,6 +230,7 @@ class Interpreter:
                 finally:
                     deferred.evaluating = False
             return deferred.value
+
         if isinstance(expression, Match):
             # Keep the subject value once, even if its expression has side effects.
             subject = self._evaluate(expression.subject, scope)
@@ -230,6 +248,7 @@ class Interpreter:
                 expression.line,
                 expression.column,
             )
+
         if isinstance(expression, NewObject):
             klass = self.classes.get(expression.name)
             if klass is None:
@@ -247,6 +266,7 @@ class Interpreter:
                     expression.line,
                     expression.column,
                 )
+
             elif arguments:
                 raise RuntimeError(
                     "default initializer expects no arguments",
@@ -254,6 +274,7 @@ class Interpreter:
                     expression.column,
                 )
             return instance
+
         if isinstance(expression, Member):
             receiver = self._instance(
                 self._evaluate(expression.receiver, scope),
@@ -269,6 +290,7 @@ class Interpreter:
                         expression.column,
                     )
                 return value
+
             if expression.name != "init" and expression.name in receiver.klass.methods:
                 return self._bind(
                     receiver.klass.methods[expression.name],
@@ -279,9 +301,11 @@ class Interpreter:
                 expression.line,
                 expression.column,
             )
+
         if isinstance(expression, ConditionalExpression):
             branch = expression.then_value if self._evaluate(expression.condition, scope) else expression.else_value
             return self._evaluate(branch, scope)
+
         if isinstance(expression, MakeReference):
             if not isinstance(expression.target, Variable):
                 raise RuntimeError(
@@ -297,8 +321,10 @@ class Interpreter:
                     expression.column,
                 )
             return Reference(binding.values[expression.target.name])
+
         if isinstance(expression, Literal):
             return expression.value
+
         if isinstance(expression, Variable):
             if expression.name == "map":
                 return _MAP
@@ -310,14 +336,17 @@ class Interpreter:
                     expression.column,
                 )
             return binding.values[expression.name].value
+
         if isinstance(expression, Lambda):
             return FunctionValue(
                 expression.parameters,
                 expression.body,
                 scope.capture(),
             )
+
         if isinstance(expression, ListLiteral):
             return [self._evaluate(element, scope) for element in expression.elements]
+
         if isinstance(expression, Call):
             callee = self._evaluate(expression.callee, scope)
             arguments = [self._evaluate(argument, scope) for argument in expression.arguments]
@@ -339,10 +368,13 @@ class Interpreter:
         operator = expression.operator
         if operator == "+":
             return left + right
+
         if operator == "-":
             return left - right
+
         if operator == "*":
             return left * right
+
         if operator == "/":
             if right == 0:
                 raise RuntimeError(
@@ -352,16 +384,22 @@ class Interpreter:
                 )
             quotient = abs(left) // abs(right)
             return -quotient if (left < 0) != (right < 0) else quotient
+
         if operator == "==":
             return type(left) is type(right) and left == right
+
         if operator == "!=":
             return type(left) is not type(right) or left != right
+
         if operator == "<":
             return left < right
+
         if operator == ">":
             return left > right
+
         if operator == "<=":
             return left <= right
+
         if operator == ">=":
             return left >= right
         raise RuntimeError(
@@ -402,12 +440,14 @@ class Interpreter:
                     column,
                 )
             return [self._call(function, [value], line, column) for value in values]
+
         if not isinstance(callee, FunctionValue):
             raise RuntimeError(
                 "attempted to call a non-function value",
                 line,
                 column,
             )
+
         if len(arguments) != len(callee.parameters):
             raise RuntimeError(
                 f"function expects {len(callee.parameters)} arguments but received {len(arguments)}",
@@ -430,18 +470,25 @@ class Interpreter:
     def _format(value: object) -> str:
         if isinstance(value, LazyValue):
             return "<lazy>"
+
         if isinstance(value, Instance):
             return f"<{value.klass.name} object>"
+
         if isinstance(value, Reference):
             return "<reference>"
+
         if type(value) is bool:
             return "true" if value else "false"
+
         if isinstance(value, list):
             return "[" + ", ".join(Interpreter._format(item) for item in value) + "]"
+
         if isinstance(value, FunctionValue):
             return "<function>"
+
         if value is _MAP:
             return "<builtin map>"
+
         if value is None:
             return "()"
         return str(value)

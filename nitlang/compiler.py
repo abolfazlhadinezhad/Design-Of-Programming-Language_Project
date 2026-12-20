@@ -41,17 +41,21 @@ class Compiler:
         if isinstance(statement, Let):
             self._expression(statement.initializer)
             self._emit(OpCode.DEFINE, statement.name, statement)
+
         elif isinstance(statement, Assign):
             self._expression(statement.value)
             self._emit(OpCode.STORE, statement.name, statement)
+
         elif isinstance(statement, Print):
             self._expression(statement.value)
             self._emit(OpCode.PRINT, node=statement)
+
         elif isinstance(statement, Block):
             self._emit(OpCode.ENTER_SCOPE, node=statement)
             for child in statement.statements:
                 self._statement(child)
             self._emit(OpCode.EXIT_SCOPE, node=statement)
+
         elif isinstance(statement, If):
             self._expression(statement.condition)
             false_jump = self._emit(OpCode.JUMP_IF_FALSE, node=statement)
@@ -63,6 +67,7 @@ class Compiler:
                 self._patch(end_jump)
             else:
                 self._patch(false_jump)
+
         elif isinstance(statement, While):
             condition_start = len(self.instructions)
             self._expression(statement.condition)
@@ -82,12 +87,15 @@ class Compiler:
                 expression.value,
                 expression,
             )
+
         elif isinstance(expression, Variable):
             self._emit(OpCode.LOAD, expression.name, expression)
+
         elif isinstance(expression, Binary) and expression.operator in BINARY_OPS:
             self._expression(expression.left)
             self._expression(expression.right)
             self._emit(BINARY_OPS[expression.operator], node=expression)
+
         elif isinstance(expression, ConditionalExpression):
             self._expression(expression.condition)
             false_jump = self._emit(OpCode.JUMP_IF_FALSE, node=expression)

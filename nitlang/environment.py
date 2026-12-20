@@ -15,6 +15,7 @@ class Environment:
         # Search the nearest scope first.
         if name in self.values:
             return self
+
         if self.parent is not None:
             return self.parent.find(name)
         return None
