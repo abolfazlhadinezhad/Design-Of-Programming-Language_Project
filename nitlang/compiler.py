@@ -26,6 +26,7 @@ class Compiler:
         return address
 
     def _patch(self, address: int) -> None:
+        # A jump target becomes known after its block has been emitted.
         self.instructions[address] = replace(self.instructions[address], operand=len(self.instructions))
 
     def _statement(self, statement: Statement) -> None:

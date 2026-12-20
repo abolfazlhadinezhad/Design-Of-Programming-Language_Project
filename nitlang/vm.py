@@ -21,12 +21,14 @@ class VirtualMachine:
         self.pc = 0
         self.stack: list[Scalar] = []
         self.scopes: list[dict[str, Scalar]] = [{}]
+
         while True:
             if not 0 <= self.pc < len(self.instructions):
                 self._invalid("program counter is outside the instruction list")
             instruction = self.instructions[self.pc]
             if self.trace is not None:
                 self.trace(self.pc, instruction, tuple(self.stack))
+            # Jumps can override the next sequential instruction.
             self.pc += 1
             opcode, operand = instruction.opcode, instruction.operand
 
@@ -72,6 +74,7 @@ class VirtualMachine:
                 if self.stack or len(self.scopes) != 1:
                     self._invalid("HALT requires an empty stack and balanced scopes", instruction)
                 return
+
 
     def _find(self, name: str) -> dict[str, Scalar] | None:
         for scope in reversed(self.scopes):

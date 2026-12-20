@@ -12,6 +12,7 @@ class Environment:
         self.values[name] = Cell(value)
 
     def find(self, name: str) -> "Environment | None":
+        # Search the nearest scope first.
         if name in self.values:
             return self
         if self.parent is not None:

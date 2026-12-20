@@ -240,6 +240,7 @@ class Parser:
         return Block(statements, opening.line, opening.column)
 
     def _expression(self):
+        # Each precedence level delegates operands to the tighter level below it.
         expression = self._equality()
         while self._match("AND"):
             operator = self._previous()
@@ -394,6 +395,7 @@ class Parser:
                 self._skip_newlines()
         self._consume("RIGHT_BRACKET", "expected ']' after list elements")
         return ListLiteral(elements, opening.line, opening.column)
+
 
     def _skip_newlines(self) -> None:
         while self._match("NEWLINE"):

@@ -407,6 +407,7 @@ class TypeChecker:
                 )
         return signature.result
 
+
     def _annotation_type(self, annotation: TypeAnnotation, allow_void: bool = False) -> ValueType:
         if annotation.name in self.classes:
             return self.classes[annotation.name]
@@ -450,6 +451,7 @@ class TypeChecker:
         column: int,
         context: str = "list elements",
     ) -> ValueType:
+        # Find a shared type for expression branches and list elements.
         if left == right:
             return left
         if isinstance(left, ClassType) and isinstance(right, ClassType):
