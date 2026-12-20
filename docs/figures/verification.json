@@ -1,10 +1,10 @@
 {
-  "date_context": "2026-12-04",
+  "date_context": "2026-12-20",
   "python": "3.13.13",
-  "revision_at_verification": "350fb5fc0fc14056053550b0e384301ebfbcd136",
+  "revision_at_verification": "c7f2c58edf774de17bfc261dd7aa230d92536e70",
   "tests": {
-    "total": 278,
-    "passed": 278,
+    "total": 291,
+    "passed": 291,
     "failed": 0,
     "errors": 0,
     "exit_code": 0
@@ -267,6 +267,17 @@
       ],
       "exit_code": 0,
       "stdout": "18\n9\n4\npositive\n9\n-3\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "nitlang",
+        "examples/18_lazy.nit"
+      ],
+      "exit_code": 0,
+      "stdout": "0\n42\n42\n1\n",
       "stderr": ""
     }
   ],

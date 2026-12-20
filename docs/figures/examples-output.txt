@@ -230,6 +230,16 @@ positive
 stderr:
 
 
+$ python -m nitlang examples/18_lazy.nit
+exit=0
+stdout:
+0
+42
+42
+1
+stderr:
+
+
 $ python -m nitlang <temporary-source.nit>
 exit=1
 stdout:

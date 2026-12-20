@@ -156,6 +156,15 @@ test_if_and_else_choose_one_block (tests.test_interpreter.InterpreterTests.test_
 test_integer_division_truncates_toward_zero (tests.test_interpreter.InterpreterTests.test_integer_division_truncates_toward_zero) ... ok
 test_values_and_comparisons (tests.test_interpreter.InterpreterTests.test_values_and_comparisons) ... ok
 test_while_loop_updates_outer_variable (tests.test_interpreter.InterpreterTests.test_while_loop_updates_outer_variable) ... ok
+test_aliases_share_the_memoized_value (tests.test_lazy.LazyTests.test_aliases_share_the_memoized_value) ... ok
+test_capture_observes_mutation_until_first_force (tests.test_lazy.LazyTests.test_capture_observes_mutation_until_first_force) ... ok
+test_caught_throw_can_be_retried (tests.test_lazy.LazyTests.test_caught_throw_can_be_retried) ... ok
+test_cyclic_force_is_a_controlled_runtime_error (tests.test_lazy.LazyTests.test_cyclic_force_is_a_controlled_runtime_error) ... ok
+test_desugaring_inside_lazy_and_vm_boundary (tests.test_lazy.LazyTests.test_desugaring_inside_lazy_and_vm_boundary) ... ok
+test_error_is_deferred_to_force (tests.test_lazy.LazyTests.test_error_is_deferred_to_force) ... ok
+test_lexical_capture_and_nested_lazy_values (tests.test_lazy.LazyTests.test_lexical_capture_and_nested_lazy_values) ... ok
+test_type_errors_are_static_even_when_unused (tests.test_lazy.LazyTests.test_type_errors_are_static_even_when_unused) ... ok
+test_unused_expression_is_not_evaluated (tests.test_lazy.LazyTests.test_unused_expression_is_not_evaluated) ... ok
 test_generated_name_prefix_is_not_legal_source_syntax (tests.test_lexer.LexerTests.test_generated_name_prefix_is_not_legal_source_syntax) ... ok
 test_reports_bad_character_and_unterminated_string_positions (tests.test_lexer.LexerTests.test_reports_bad_character_and_unterminated_string_positions) ... ok
 test_scans_every_required_operator_and_tracks_locations (tests.test_lexer.LexerTests.test_scans_every_required_operator_and_tracks_locations) ... ok
@@ -246,6 +255,10 @@ test_reference_to_reference_updates_reference_variable (tests.test_references.Re
 test_references_to_lists_and_functions (tests.test_references.ReferenceTests.test_references_to_lists_and_functions) ... ok
 test_shadowing_does_not_redirect_reference (tests.test_references.ReferenceTests.test_shadowing_does_not_redirect_reference) ... ok
 test_typed_reference_parameters_and_call_by_value (tests.test_references.ReferenceTests.test_typed_reference_parameters_and_call_by_value) ... ok
+test_checker_never_evaluates_program (tests.test_stage_cli.StageCLITests.test_checker_never_evaluates_program) ... ok
+test_surface_and_core_ast_stop_before_checking (tests.test_stage_cli.StageCLITests.test_surface_and_core_ast_stop_before_checking) ... ok
+test_tokens_stop_before_parsing (tests.test_stage_cli.StageCLITests.test_tokens_stop_before_parsing) ... ok
+test_trace_and_execution_have_independent_outputs (tests.test_stage_cli.StageCLITests.test_trace_and_execution_have_independent_outputs) ... ok
 test_invalid_stack_scope_and_variable_states_are_controlled (tests.test_vm.InvalidBytecodeTests.test_invalid_stack_scope_and_variable_states_are_controlled) ... ok
 test_malformed_instruction_lists_fail_before_execution (tests.test_vm.InvalidBytecodeTests.test_malformed_instruction_lists_fail_before_execution) ... ok
 test_block_shadowing_with_different_types (tests.test_vm.VirtualMachineTests.test_block_shadowing_with_different_types) ... ok
@@ -279,6 +292,6 @@ test_vm_example_output (tests.test_vm_cli.VMCommandLineTests.test_vm_example_out
 test_vm_runtime_error_matches_interpreter_diagnostic (tests.test_vm_cli.VMCommandLineTests.test_vm_runtime_error_matches_interpreter_diagnostic) ... ok
 
 ----------------------------------------------------------------------
-Ran 278 tests in 7.047s
+Ran 291 tests in 6.707s
 
 OK
