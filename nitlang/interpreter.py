@@ -11,7 +11,7 @@ from .nodes import (
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, Parameter,
     Print, Return, Statement, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch, Match,
+    Throw, TryCatch, Match, Lazy, Force,
 )
 
 
@@ -20,6 +20,15 @@ class FunctionValue:
     parameters: list[Parameter]
     body: Block | Expression
     closure: Environment
+
+
+@dataclass(eq=False)
+class LazyValue:
+    expression: Expression
+    closure: Environment
+    value: object = None
+    ready: bool = False
+    evaluating: bool = False
 
 
 @dataclass(eq=False)
@@ -143,6 +152,23 @@ class Interpreter:
             self._execute(statement, scope)
 
     def _evaluate(self, expression: Expression, scope: Environment) -> object:
+        if isinstance(expression, Lazy):
+            return LazyValue(expression.value, scope.capture())
+        if isinstance(expression, Force):
+            deferred = self._evaluate(expression.value, scope)
+            if not isinstance(deferred, LazyValue):
+                raise RuntimeError("force requires a lazy value", expression.line, expression.column)
+            if deferred.evaluating:
+                raise RuntimeError("cyclic lazy evaluation", expression.line, expression.column)
+            if not deferred.ready:
+                deferred.evaluating = True
+                try:
+                    # Cache only successful evaluations; a thrown value can be retried.
+                    deferred.value = self._evaluate(deferred.expression, deferred.closure)
+                    deferred.ready = True
+                finally:
+                    deferred.evaluating = False
+            return deferred.value
         if isinstance(expression, Match):
             # Keep the subject value once, even if its expression has side effects.
             subject = self._evaluate(expression.subject, scope)
@@ -273,6 +299,8 @@ class Interpreter:
 
     @staticmethod
     def _format(value: object) -> str:
+        if isinstance(value, LazyValue):
+            return "<lazy>"
         if isinstance(value, Instance):
             return f"<{value.klass.name} object>"
         if isinstance(value, Reference):

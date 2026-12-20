@@ -10,7 +10,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, ConditionalExpression,
     ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch, Match,
+    Throw, TryCatch, Match, Lazy, Force,
 )
 
 
@@ -30,6 +30,11 @@ class ReferenceType:
     element: "ValueType"
 
 
+@dataclass(frozen=True)
+class LazyType:
+    element: "ValueType"
+
+
 @dataclass(eq=False)
 class ClassType:
     name: str
@@ -38,7 +43,7 @@ class ClassType:
     parent: "ClassType | None" = None
 
 
-ValueType = str | FunctionType | ListType | ReferenceType | ClassType
+ValueType = str | FunctionType | ListType | ReferenceType | LazyType | ClassType
 VOID = "void"
 NEVER = "never"
 MAP_BUILTIN = "map-builtin"
@@ -248,6 +253,15 @@ class TypeChecker:
         self._check_statements(block.statements, Environment(parent), returns)
 
     def _expression_type(self, expression: Expression, scope: Environment) -> ValueType:
+        if isinstance(expression, Lazy):
+            result = self._expression_type(expression.value, scope)
+            self._require_value(result, expression.line, expression.column, "lazy expression")
+            return LazyType(result)
+        if isinstance(expression, Force):
+            result = self._expression_type(expression.value, scope)
+            if not isinstance(result, LazyType):
+                self._error(expression.line, expression.column, "force requires a lazy value")
+            return result.element
         if isinstance(expression, Match):
             subject_type = self._expression_type(expression.subject, scope)
             if subject_type not in PRIMITIVES:
@@ -398,6 +412,8 @@ class TypeChecker:
             return self.classes[annotation.name]
         if annotation.name == "ref" and annotation.element is not None:
             return ReferenceType(self._annotation_type(annotation.element))
+        if annotation.name == "lazy" and annotation.element is not None:
+            return LazyType(self._annotation_type(annotation.element))
         if annotation.name in PRIMITIVES or (allow_void and annotation.name == VOID):
             if annotation.parameters or annotation.element is not None or annotation.result is not None:
                 self._error(1, 1, "malformed primitive type annotation")
@@ -422,6 +438,8 @@ class TypeChecker:
                 ancestor = ancestor.parent
         if isinstance(expected, ListType) and isinstance(actual, ListType):
             return actual.element == NEVER or self._assignable(expected.element, actual.element)
+        if isinstance(expected, LazyType) and isinstance(actual, LazyType):
+            return self._assignable(expected.element, actual.element)
         return False
 
     def _join(
@@ -446,6 +464,8 @@ class TypeChecker:
             if right.element == NEVER:
                 return left
             return ListType(self._join(left.element, right.element, line, column, context))
+        if isinstance(left, LazyType) and isinstance(right, LazyType):
+            return LazyType(self._join(left.element, right.element, line, column, context))
         self._error(line, column, f"{context} must have one type, got {self._show(left)} and {self._show(right)}")
 
     def _require_value(self, value_type: ValueType, line: int, column: int, context: str) -> None:
@@ -477,6 +497,8 @@ class TypeChecker:
             return value_type.name
         if isinstance(value_type, ReferenceType):
             return f"ref[{TypeChecker._show(value_type.element)}]"
+        if isinstance(value_type, LazyType):
+            return f"lazy[{TypeChecker._show(value_type.element)}]"
         if isinstance(value_type, ListType):
             return f"list[{TypeChecker._show(value_type.element)}]"
         if isinstance(value_type, FunctionType):

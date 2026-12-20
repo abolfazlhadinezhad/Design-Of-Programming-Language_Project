@@ -7,7 +7,7 @@ from .nodes import (
     FunctionDeclaration, If, Lambda, Let, ListLiteral, Literal, MakeReference,
     Print, ReferenceAssign, Return, Statement, TypeAnnotation, Variable, While,
     ClassDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch, Match,
+    Throw, TryCatch, Match, Lazy, Force,
 )
 
 
@@ -65,6 +65,8 @@ class Desugarer:
         raise ValueError(f"unknown statement node: {type(statement).__name__}")
 
     def _expression(self, expression: Expression) -> CoreExpression:
+        if isinstance(expression, (Lazy, Force)):
+            return replace(expression, value=self._expression(expression.value))
         if isinstance(expression, Match):
             return replace(expression, subject=self._expression(expression.subject),
                            arms=[replace(arm, body=self._expression(arm.body)) for arm in expression.arms])

@@ -124,7 +124,21 @@ class Match:
     column: int
 
 
-CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression | Member | NewObject | Match
+@dataclass
+class Lazy:
+    value: Expression
+    line: int
+    column: int
+
+
+@dataclass
+class Force:
+    value: Expression
+    line: int
+    column: int
+
+
+CoreExpression = Literal | Variable | Binary | Lambda | Call | ListLiteral | MakeReference | ConditionalExpression | Member | NewObject | Match | Lazy | Force
 Expression = CoreExpression | And
 
 

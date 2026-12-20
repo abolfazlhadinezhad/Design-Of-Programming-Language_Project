@@ -97,6 +97,7 @@ class Compiler:
             "NewObject": "object construction", "Throw": "throw", "TryCatch": "try/catch",
             "Return": "return", "For": "surface for nodes (desugar first)",
             "Match": "match expressions",
+            "Lazy": "lazy expressions", "Force": "force expressions",
             "And": "surface and nodes (desugar first)",
         }
         name = type(node).__name__

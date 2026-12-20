@@ -7,7 +7,7 @@ from .nodes import (
     If, Lambda, Let, ListLiteral, Literal, Parameter, Print, Return, Statement,
     TypeAnnotation, Variable, While, MakeReference, ReferenceAssign, For, And,
     ClassDeclaration, FieldDeclaration, FieldAssign, Member, NewObject,
-    Throw, TryCatch, Match, MatchArm,
+    Throw, TryCatch, Match, MatchArm, Lazy, Force,
 )
 
 
@@ -72,7 +72,7 @@ class Parser:
         if self._match("COLON_EQUAL"):
             self._skip_newlines()
             return ReferenceAssign(expression, self._expression(), token.line, token.column)
-        if isinstance(expression, (Call, NewObject)):
+        if isinstance(expression, (Call, NewObject, Force)):
             return ExpressionStatement(expression, token.line, token.column)
         self._error(token, "only function calls may be used as expression statements")
 
@@ -155,6 +155,11 @@ class Parser:
             element = self._type_annotation()
             self._consume("RIGHT_BRACKET", "expected ']' after reference target type")
             return TypeAnnotation("ref", [], element=element)
+        if self._match("LAZY"):
+            self._consume("LEFT_BRACKET", "expected '[' after 'lazy'")
+            element = self._type_annotation()
+            self._consume("RIGHT_BRACKET", "expected ']' after lazy value type")
+            return TypeAnnotation("lazy", [], element=element)
         if self._match("TYPE"):
             return TypeAnnotation(self._previous().lexeme, [])
         if self._match("LIST"):
@@ -290,6 +295,15 @@ class Parser:
             expression = Literal(token.value, token.line, token.column)
         elif self._match("MATCH"):
             expression = self._match_expression(self._previous())
+        elif self._match("LAZY", "FORCE"):
+            token = self._previous()
+            self._consume("LEFT_PAREN", "expected '(' after lazy or force")
+            self._skip_newlines()
+            value = self._expression()
+            self._skip_newlines()
+            self._consume("RIGHT_PAREN", "expected ')' after lazy or force operand")
+            node = Lazy if token.kind == "LAZY" else Force
+            expression = node(value, token.line, token.column)
         elif self._match("IDENTIFIER", "MAP", "THIS"):
             token = self._previous()
             expression = Variable(token.lexeme, token.line, token.column)
