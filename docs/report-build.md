@@ -1,9 +1,7 @@
 # بازتولید و بررسی گزارش فارسی
 
 اجرای خود زبان فقط Python 3.11+ و کتابخانهٔ استاندارد می‌خواهد.
-ابزارهای این صفحه صرفاً برای مستندسازی‌اند و به PyMuPDF دارای
-`insert_htmlbox`/Story و Pillow نیاز دارند. در محیط تولید، PyMuPDF 2.2
-و فایل‌های فونت محلی موجود بودند؛ backend HTML آن متن RTL را shape می‌کند.
+ابزارهای این صفحه صرفاً برای مستندسازی‌اند و به PyMuPDF و Pillow و یکی از مرورگرهای Chrome، Chromium یا Edge نیاز دارند. رندر native HTML در Chromium راست‌چینی فارسی، ترتیب متن ترکیبی و جدول‌ها را مدیریت می‌کند. فونت‌های مجاز محلی در زمان تولید استفاده می‌شوند.
 
 ## ورودی‌ها و فرمان‌های واقعی
 
@@ -16,23 +14,25 @@
 ```powershell
 python docs/scripts/verify_project.py
 python docs/scripts/generate_figures.py
+python docs/scripts/capture_stages.py
 python docs/scripts/build_report.py
 ```
 
 فرمان اول تست‌ها، همهٔ مثال‌ها و شش اجرای مناسب VM را واقعاً اجرا
 می‌کند و شواهد را در docs/figures می‌نویسد. فرمان دوم SVGهای قابل
-ویرایش مطابق پیاده‌سازی را می‌سازد. فرمان سوم از منبع UTF-8 یعنی
+ویرایش مطابق پیاده‌سازی را می‌سازد. فرمان سوم تصاویر ثبت واقعی خروجی ترمینال را تولید می‌کند. فرمان چهارم از منبع UTF-8 یعنی
 `docs/report-source.html`، داده‌های verification و source مثال‌ها
 استفاده می‌کند. برای اصلاح متن، همین منبع HTML را ویرایش کنید.
 مسیر فونت‌ها relative به ریشهٔ پروژه است؛ مسیر شخصی در منبع ثبت نشده است.
 
 ## فایل‌های خروجی
 
-- `docs/report.pdf`: گزارش نهایی A4، ۲۴ صفحه، دارای bookmark و شمارهٔ صفحه.
+- `docs/report.pdf`: گزارش نهایی A4، ۳۰ صفحه، دارای bookmark و شمارهٔ صفحه.
 - `docs/figures/report-qa.json`: اندازهٔ همهٔ صفحات، نام فونت فارسی و نتیجهٔ render.
-- `docs/.build/report-review-01.png` تا `report-review-04.png`: تصاویر بازبینی
+- `docs/.build/report-review-01.png` تا `report-review-05.png`: تصاویر بازبینی
   تمام صفحات PDF که هنگام بازسازی گزارش در پوشهٔ موقت تولید می‌شوند.
 - `docs/figures/test-results.txt` و `examples-output.txt`: خروجی متنی واقعی.
+- `docs/figures/demo/`: تصاویر رندرشده از transcript واقعی فرمان‌ها، با عنوان captured command transcript.
 - `docs/.build/`: فایل‌های میانی و render تک‌صفحه؛ ignored و غیرقابل انتشار عمومی.
 
 ## فونت و نشر

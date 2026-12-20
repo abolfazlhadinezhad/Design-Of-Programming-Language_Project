@@ -1,4 +1,4 @@
-"""Build and visually audit the Persian report using local fonts and MuPDF HTML.
+"""Build and visually audit the Persian report using local fonts and Chromium HTML printing.
 
 Language execution does not depend on this script. PDF postprocessing needs
 PyMuPDF; the final publication contains outlined artwork, not font software.
@@ -8,6 +8,8 @@ from html import escape
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +53,12 @@ def main():
             table.append('<tr>' + ''.join('<td>' + cell + '</td>' for cell in cells) + '</tr>')
     template = template.replace('{{isa}}', '<table class="ltr isa"><thead><tr><th>Opcode</th><th>Purpose</th><th>Operand</th><th>Stack</th><th>Example</th></tr></thead><tbody>' + ''.join(table) + '</tbody></table>')
     assert '{{' not in template, 'Unresolved report placeholder'
+    chapter = 0
+    def heading(match):
+        nonlocal chapter
+        chapter += 1
+        return match.group(1) + fa(chapter) + '. ' + match.group(2) + '</h1>'
+    template = re.sub(r'(<div class="content"><h1>)(?!فهرست مطالب)(.*?)</h1>', heading, template)
     index = 0
     def footer(match):
         nonlocal index
@@ -59,42 +67,31 @@ def main():
     template = re.sub(r'</section>', footer, template)
     html = BUILD / 'report.html'
     html.write_text(template, encoding='utf-8')
-    css = re.search(r'<style>(.*?)</style>', template, re.S).group(1).replace('../../font/', 'font/')
-    css += '.page{height:auto;padding:0;position:static}.content{display:block} img{width:100%} .toc-table td{border:0;border-bottom:1px dotted #ccd8df;padding:1.4mm 0} '
-    archive = pymupdf.Archive(str(ROOT))
-    source = pymupdf.open()
-    layout = []
-    sections = re.findall(r'<section class="page" data-title="([^"]+)">(.*?)</section>', template, re.S)
-    for index, (title, body) in enumerate(sections, 1):
-        body = re.sub(r'<footer>.*?</footer>', '', body, flags=re.S)
-        body = body.replace('../../docs/figures/', 'docs/figures/').replace('<pre>', '<pre dir="ltr">')
-        body = body.replace('<code>', '<code dir="ltr">').replace('<bdi', '<span').replace('</bdi>', '</span>')
-        body = body.replace('<table class="ltr isa">', '<table class="ltr isa" dir="ltr">')
-        body = re.sub(r'<table(?![^>]*dir=)', '<table dir="rtl"', body)
-        # MuPDF shapes RTL text but lays out HTML table cells in source order.
-        # Reverse only Persian tables; leave the explicitly LTR opcode table alone.
-        def rtl_table(match):
-            table = match.group(0)
-            if 'dir="ltr"' in table.split('>', 1)[0]:
-                return table
-            def row(cells):
-                values = re.findall(r'<t[dh]\b[^>]*>.*?</t[dh]>', cells.group(1), re.S)
-                return '<tr>' + ''.join(reversed(values)) + '</tr>'
-            return re.sub(r'<tr>(.*?)</tr>', row, table, flags=re.S)
-        body = re.sub(r'<table\b.*?</table>', rtl_table, body, flags=re.S)
-        page = source.new_page(width=595.276, height=841.89)
-        rect = pymupdf.Rect(56.7, 56.7, 538.576, 759.2)
-        spare, scale = page.insert_htmlbox(rect, '<div dir="rtl">' + body + '</div>', css=css, archive=archive, scale_low=1)
-        layout.append({'page': index, 'title': title, 'spare_height_pt': round(spare, 2), 'scale': scale})
-        if spare < 0:
-            raise RuntimeError(f'Page {index} does not fit at its original font size: {title}')
-        page.draw_line((56.7, 766), (538.576, 766), color=(0.75, 0.81, 0.85), width=0.5)
-        footer_html = '<div dir="rtl" style="font-size:8.3pt;text-align:center">صفحهٔ ' + fa(index) + ' از ' + fa(len(titles)) + '</div>'
-        page.insert_htmlbox(pymupdf.Rect(56.7, 772, 538.576, 796), footer_html, css=css, archive=archive, scale_low=1)
-    (BUILD / 'layout.json').write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding='utf-8')
+    candidates = [shutil.which('chrome'), shutil.which('chromium'), shutil.which('msedge'),
+                  r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+                  r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe']
+    browser = next((str(path) for path in candidates if path and Path(path).is_file()), None)
+    if browser is None:
+        raise SystemExit('Install Chrome, Chromium, or Edge to print the RTL report.')
     embedded = BUILD / 'report-embedded.pdf'
-    source.save(embedded, garbage=4, deflate=True)
+    embedded.unlink(missing_ok=True)
+    subprocess.run([browser, '--headless=new', '--disable-gpu', '--allow-file-access-from-files',
+                    '--no-pdf-header-footer', f'--user-data-dir={BUILD / "chrome-profile"}',
+                    f'--print-to-pdf={embedded}', html.as_uri()], check=True,
+                   capture_output=True, timeout=120)
+    source = pymupdf.open(embedded)
     assert len(source) == len(titles), (len(source), len(titles))
+    # Native HTML printing handles bidirectional text; verify each section fits.
+    layout = []
+    for index, page in enumerate(source, 1):
+        blocks = page.get_text('dict')['blocks']
+        article_bottom = max((block['bbox'][3] for block in blocks
+                              if block['bbox'][1] < 780), default=0)
+        if article_bottom > 770:
+            raise RuntimeError(f'Report content overlaps footer on page {index}: {article_bottom}')
+        layout.append({'page': index, 'title': titles[index - 1],
+                       'content_bottom_pt': round(article_bottom, 2)})
+    (BUILD / 'layout.json').write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding='utf-8')
     fonts = sorted({font[3] for page in source for font in page.get_fonts()})
     assert any('IRANSansX' in name for name in fonts), fonts
     persian_fonts = set()
@@ -144,7 +141,7 @@ def main():
             draw.text((x, y - 20), f'Page {start + offset + 1}', fill='#162e40')
             sheet.paste(tile, (x, y))
         sheet.save(BUILD / f'report-review-{start // 6 + 1:02}.png')
-    audit = {'page_count': len(final), 'source_fonts': fonts, 'persian_text_fonts': sorted(persian_fonts), 'publication_embedded_fonts': 0,
+    audit = {'page_count': len(final), 'source_fonts': fonts, 'persian_text_fonts': sorted(persian_fonts), 'publication_embedded_fonts': 0, 'render_engine': 'Chromium',
              'all_pages_rendered': True, 'layout_overflow_pages': [], 'pages': qa}
     (DOCS / 'figures/report-qa.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Built {output.name}: {len(final)} A4 pages, all rendered, zero embedded font programs.')

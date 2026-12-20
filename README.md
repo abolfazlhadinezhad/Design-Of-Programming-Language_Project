@@ -173,6 +173,11 @@ python -m unittest discover -v
 سازهٔ `lazy(e)` ارزیابی عبارت e را به تعویق می‌اندازد و از نوع `lazy[T]` است. `force(...)` در اولین درخواست مقدار T را در محیط تعریف محاسبه می‌کند؛ forceهای بعدی نتیجهٔ ذخیره‌شده را می‌خوانند. نمونهٔ زیر از [18_lazy.nit](examples/18_lazy.nit) است.
 
 ~~~nit
+let calls = 0
+func calculate(n:int):int = {
+    calls = calls + 1
+    return n * 2
+}
 let unused = lazy(10 / 0)
 let delayed:lazy[int] = lazy(calculate(21))
 print(calls)

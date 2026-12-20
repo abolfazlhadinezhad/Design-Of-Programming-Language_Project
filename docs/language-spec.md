@@ -24,7 +24,7 @@ python -m nitlang examples/14_vm_integration.nit --vm
 python -m unittest -v
 ```
 
-The CLI reads one UTF-8 source file. Both backends share `Source → Lexer → Parser → Surface AST → Desugaring → Core AST → Type Checker`. Without a flag, the checked core tree goes to the tree-walk interpreter. `--vm` adds `Compiler → Bytecode → VirtualMachine`; `--bytecode` compiles and lists instructions without executing them. A syntax or type error prevents compilation/execution. Language errors go to standard error and return a nonzero exit code. `--vm` and `--bytecode` cannot be combined.
+The CLI reads one UTF-8 source file. Both backends share `Source → Lexer → Parser → Surface AST → Desugaring → Core AST → Type Checker`. Without a flag, the checked core tree goes to the tree-walk interpreter. `--vm` adds `Compiler → Bytecode → VirtualMachine`; `--bytecode` compiles and lists instructions without executing them. Independent inspection modes are `--lexer` (`--tokens`), `--parser` (`--ast`), `--desugar` (`--core-ast`), and `--checker` (`--check`). Each prints its stage and stops, while `--vm-trace` executes the VM and displays the instruction and pre-instruction stack without ordinary program output. A syntax or type error prevents compilation/execution. Language errors go to standard error and return a nonzero exit code. The optional CLI modes are mutually exclusive.
 
 ## Bytecode VM subset
 
