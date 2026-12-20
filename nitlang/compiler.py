@@ -20,14 +20,22 @@ class Compiler:
 
     def _emit(self, opcode: OpCode, operand=None, node=None) -> int:
         address = len(self.instructions)
-        self.instructions.append(Instruction(opcode, operand,
-                                             node.line if node is not None else None,
-                                             node.column if node is not None else None))
+        self.instructions.append(
+            Instruction(
+                opcode,
+                operand,
+                node.line if node is not None else None,
+                node.column if node is not None else None,
+            )
+        )
         return address
 
     def _patch(self, address: int) -> None:
         # A jump target becomes known after its block has been emitted.
-        self.instructions[address] = replace(self.instructions[address], operand=len(self.instructions))
+        self.instructions[address] = replace(
+            self.instructions[address],
+            operand=len(self.instructions),
+        )
 
     def _statement(self, statement: Statement) -> None:
         if isinstance(statement, Let):
@@ -69,7 +77,11 @@ class Compiler:
         if isinstance(expression, Literal):
             if type(expression.value) not in {int, bool, str}:
                 self._unsupported(expression)
-            self._emit(OpCode.PUSH_CONST, expression.value, expression)
+            self._emit(
+                OpCode.PUSH_CONST,
+                expression.value,
+                expression,
+            )
         elif isinstance(expression, Variable):
             self._emit(OpCode.LOAD, expression.name, expression)
         elif isinstance(expression, Binary) and expression.operator in BINARY_OPS:
@@ -102,4 +114,8 @@ class Compiler:
             "And": "surface and nodes (desugar first)",
         }
         name = type(node).__name__
-        raise UnsupportedFeature(f"VM backend does not support {labels.get(name, name)}", node.line, node.column)
+        raise UnsupportedFeature(
+            f"VM backend does not support {labels.get(name, name)}",
+            node.line,
+            node.column,
+        )

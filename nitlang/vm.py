@@ -107,7 +107,11 @@ class VirtualMachine:
                 result = left * right
             elif opcode == OpCode.DIV:
                 if right == 0:
-                    raise RuntimeError("division by zero", instruction.line, instruction.column)
+                    raise RuntimeError(
+                        "division by zero",
+                        instruction.line,
+                        instruction.column,
+                    )
                 quotient = abs(left) // abs(right)
                 result = -quotient if (left < 0) != (right < 0) else quotient
             elif opcode == OpCode.LT:
@@ -145,6 +149,8 @@ class VirtualMachine:
 
     @staticmethod
     def _invalid(message: str, instruction: Instruction | None = None) -> None:
-        raise RuntimeError(f"invalid bytecode: {message}",
-                           instruction.line if instruction is not None else None,
-                           instruction.column if instruction is not None else None)
+        raise RuntimeError(
+            f"invalid bytecode: {message}",
+            instruction.line if instruction is not None else None,
+            instruction.column if instruction is not None else None,
+        )

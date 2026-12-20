@@ -1,12 +1,10 @@
-let calls = 0
-func calculate(n:int):int = {
-    calls = calls + 1
-    return n * 2
-}
-
+let a = 10
+let x = lazy(a * 2)
+print(a)
+a = 20
+print(force(x))
+a = 30
+print(force(x))
+print(a)
 let unused = lazy(10 / 0)
-let delayed:lazy[int] = lazy(calculate(21))
-print(calls)
-print(force(delayed))
-print(force(delayed))
-print(calls)
+print("Done")

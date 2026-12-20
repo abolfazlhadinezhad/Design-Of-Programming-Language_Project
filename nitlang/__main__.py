@@ -31,15 +31,51 @@ def _show_vm_step(pc, instruction, stack):
 def main(arguments: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else arguments
     parser = argparse.ArgumentParser(prog="python -m nitlang")
-    parser.add_argument("source", metavar="FILE.nit", type=Path)
+    parser.add_argument(
+        "source",
+        metavar="FILE.nit",
+        type=Path,
+    )
     backend = parser.add_mutually_exclusive_group()
-    backend.add_argument("--tokens", "--lexer", action="store_true", help="show lexer tokens and stop")
-    backend.add_argument("--ast", "--parser", action="store_true", help="show the surface AST and stop")
-    backend.add_argument("--core-ast", "--desugar", action="store_true", help="show the desugared AST and stop")
-    backend.add_argument("--check", "--checker", action="store_true", help="show static type-check results and stop")
-    backend.add_argument("--vm", action="store_true", help="execute the supported subset on the bytecode VM")
-    backend.add_argument("--bytecode", action="store_true", help="show compiled bytecode without executing it")
-    backend.add_argument("--vm-trace", action="store_true", help="show executed VM instructions and stack states")
+    backend.add_argument(
+        "--tokens",
+        "--lexer",
+        action="store_true",
+        help="show lexer tokens and stop",
+    )
+    backend.add_argument(
+        "--ast",
+        "--parser",
+        action="store_true",
+        help="show the surface AST and stop",
+    )
+    backend.add_argument(
+        "--core-ast",
+        "--desugar",
+        action="store_true",
+        help="show the desugared AST and stop",
+    )
+    backend.add_argument(
+        "--check",
+        "--checker",
+        action="store_true",
+        help="show static type-check results and stop",
+    )
+    backend.add_argument(
+        "--vm",
+        action="store_true",
+        help="execute the supported subset on the bytecode VM",
+    )
+    backend.add_argument(
+        "--bytecode",
+        action="store_true",
+        help="show compiled bytecode without executing it",
+    )
+    backend.add_argument(
+        "--vm-trace",
+        action="store_true",
+        help="show executed VM instructions and stack states",
+    )
     try:
         options = parser.parse_args(arguments)
     except SystemExit as exit_status:

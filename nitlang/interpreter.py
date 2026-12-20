@@ -79,13 +79,21 @@ class Interpreter:
         except RecursionError:
             raise RuntimeError("maximum call depth exceeded") from None
         except _ThrownSignal as thrown:
-            raise RuntimeError(f"uncaught exception: {thrown.payload}", thrown.line, thrown.column) from None
+            raise RuntimeError(
+                f"uncaught exception: {thrown.payload}",
+                thrown.line,
+                thrown.column,
+            ) from None
 
     def _execute(self, statement: Statement, scope: Environment) -> None:
         if isinstance(statement, Throw):
             payload = self._evaluate(statement.value, scope)
             if not isinstance(payload, str):
-                raise RuntimeError("throw payload must be string", statement.line, statement.column)
+                raise RuntimeError(
+                    "throw payload must be string",
+                    statement.line,
+                    statement.column,
+                )
             raise _ThrownSignal(payload, statement.line, statement.column)
         elif isinstance(statement, TryCatch):
             try:
@@ -98,7 +106,11 @@ class Interpreter:
         elif isinstance(statement, ClassDeclaration):
             parent = self.classes.get(statement.parent) if statement.parent is not None else None
             if statement.parent is not None and parent is None:
-                raise RuntimeError("parent class has not been declared", statement.line, statement.column)
+                raise RuntimeError(
+                    "parent class has not been declared",
+                    statement.line,
+                    statement.column,
+                )
             fields = list(parent.fields) if parent is not None else []
             methods = dict(parent.methods) if parent is not None else {}
             fields.extend(f.name for f in statement.fields)
@@ -106,25 +118,45 @@ class Interpreter:
                             for method in statement.methods})
             self.classes[statement.name] = ClassValue(statement.name, fields, methods)
         elif isinstance(statement, FieldAssign):
-            receiver = self._instance(self._evaluate(statement.target.receiver, scope), statement.line, statement.column)
+            receiver = self._instance(
+                self._evaluate(statement.target.receiver, scope),
+                statement.line,
+                statement.column,
+            )
             if statement.target.name not in receiver.fields:
-                raise RuntimeError(f"unknown field '{statement.target.name}'", statement.line, statement.column)
+                raise RuntimeError(
+                    f"unknown field '{statement.target.name}'",
+                    statement.line,
+                    statement.column,
+                )
             receiver.fields[statement.target.name].value = self._evaluate(statement.value, scope)
         elif isinstance(statement, Let):
             scope.define(statement.name, self._evaluate(statement.initializer, scope))
         elif isinstance(statement, Assign):
             value = self._evaluate(statement.value, scope)
             if not scope.assign(statement.name, value):
-                raise RuntimeError(f"undefined variable '{statement.name}'", statement.line, statement.column)
+                raise RuntimeError(
+                    f"undefined variable '{statement.name}'",
+                    statement.line,
+                    statement.column,
+                )
         elif isinstance(statement, FunctionDeclaration):
-            function = FunctionValue(statement.parameters, statement.body, scope)
+            function = FunctionValue(
+                statement.parameters,
+                statement.body,
+                scope,
+            )
             scope.define(statement.name, function)
             # Include the function's own binding so recursive calls can find it.
             function.closure = scope.capture()
         elif isinstance(statement, ReferenceAssign):
             target = self._evaluate(statement.target, scope)
             if not isinstance(target, Reference):
-                raise RuntimeError("':=' requires a reference target", statement.line, statement.column)
+                raise RuntimeError(
+                    "':=' requires a reference target",
+                    statement.line,
+                    statement.column,
+                )
             target.target.value = self._evaluate(statement.value, scope)
         elif isinstance(statement, Return):
             value = None if statement.value is None else self._evaluate(statement.value, scope)
@@ -144,7 +176,11 @@ class Interpreter:
             while self._evaluate(statement.condition, scope):
                 self._execute_block(statement.body, scope)
         else:
-            raise RuntimeError("expected Core AST; run desugaring first", statement.line, statement.column)
+            raise RuntimeError(
+                "expected Core AST; run desugaring first",
+                statement.line,
+                statement.column,
+            )
 
     def _execute_block(self, block: Block, parent: Environment) -> None:
         scope = Environment(parent)
@@ -157,9 +193,17 @@ class Interpreter:
         if isinstance(expression, Force):
             deferred = self._evaluate(expression.value, scope)
             if not isinstance(deferred, LazyValue):
-                raise RuntimeError("force requires a lazy value", expression.line, expression.column)
+                raise RuntimeError(
+                    "force requires a lazy value",
+                    expression.line,
+                    expression.column,
+                )
             if deferred.evaluating:
-                raise RuntimeError("cyclic lazy evaluation", expression.line, expression.column)
+                raise RuntimeError(
+                    "cyclic lazy evaluation",
+                    expression.line,
+                    expression.column,
+                )
             if not deferred.ready:
                 deferred.evaluating = True
                 try:
@@ -173,41 +217,85 @@ class Interpreter:
             # Keep the subject value once, even if its expression has side effects.
             subject = self._evaluate(expression.subject, scope)
             if type(subject) not in {int, bool, str}:
-                raise RuntimeError("match subject must be int, bool, or string", expression.line, expression.column)
+                raise RuntimeError(
+                    "match subject must be int, bool, or string",
+                    expression.line,
+                    expression.column,
+                )
             for arm in expression.arms:
                 if arm.pattern is None or (type(subject) is type(arm.pattern.value) and subject == arm.pattern.value):
                     return self._evaluate(arm.body, scope)
-            raise RuntimeError("non-exhaustive match expression", expression.line, expression.column)
+            raise RuntimeError(
+                "non-exhaustive match expression",
+                expression.line,
+                expression.column,
+            )
         if isinstance(expression, NewObject):
             klass = self.classes.get(expression.name)
             if klass is None:
-                raise RuntimeError(f"unknown class '{expression.name}'", expression.line, expression.column)
+                raise RuntimeError(
+                    f"unknown class '{expression.name}'",
+                    expression.line,
+                    expression.column,
+                )
             arguments = [self._evaluate(arg, scope) for arg in expression.arguments]
             instance = Instance(klass, {name: Cell(_UNINITIALIZED) for name in klass.fields})
             if "init" in klass.methods:
-                self._call(self._bind(klass.methods["init"], instance), arguments, expression.line, expression.column)
+                self._call(
+                    self._bind(klass.methods["init"], instance),
+                    arguments,
+                    expression.line,
+                    expression.column,
+                )
             elif arguments:
-                raise RuntimeError("default initializer expects no arguments", expression.line, expression.column)
+                raise RuntimeError(
+                    "default initializer expects no arguments",
+                    expression.line,
+                    expression.column,
+                )
             return instance
         if isinstance(expression, Member):
-            receiver = self._instance(self._evaluate(expression.receiver, scope), expression.line, expression.column)
+            receiver = self._instance(
+                self._evaluate(expression.receiver, scope),
+                expression.line,
+                expression.column,
+            )
             if expression.name in receiver.fields:
                 value = receiver.fields[expression.name].value
                 if value is _UNINITIALIZED:
-                    raise RuntimeError(f"field '{expression.name}' is uninitialized", expression.line, expression.column)
+                    raise RuntimeError(
+                        f"field '{expression.name}' is uninitialized",
+                        expression.line,
+                        expression.column,
+                    )
                 return value
             if expression.name != "init" and expression.name in receiver.klass.methods:
-                return self._bind(receiver.klass.methods[expression.name], receiver)
-            raise RuntimeError(f"unknown or inaccessible member '{expression.name}'", expression.line, expression.column)
+                return self._bind(
+                    receiver.klass.methods[expression.name],
+                    receiver,
+                )
+            raise RuntimeError(
+                f"unknown or inaccessible member '{expression.name}'",
+                expression.line,
+                expression.column,
+            )
         if isinstance(expression, ConditionalExpression):
             branch = expression.then_value if self._evaluate(expression.condition, scope) else expression.else_value
             return self._evaluate(branch, scope)
         if isinstance(expression, MakeReference):
             if not isinstance(expression.target, Variable):
-                raise RuntimeError("ref requires a variable", expression.line, expression.column)
+                raise RuntimeError(
+                    "ref requires a variable",
+                    expression.line,
+                    expression.column,
+                )
             binding = scope.find(expression.target.name)
             if binding is None:
-                raise RuntimeError(f"undefined variable '{expression.target.name}'", expression.line, expression.column)
+                raise RuntimeError(
+                    f"undefined variable '{expression.target.name}'",
+                    expression.line,
+                    expression.column,
+                )
             return Reference(binding.values[expression.target.name])
         if isinstance(expression, Literal):
             return expression.value
@@ -216,19 +304,36 @@ class Interpreter:
                 return _MAP
             binding = scope.find(expression.name)
             if binding is None:
-                raise RuntimeError(f"undefined variable '{expression.name}'", expression.line, expression.column)
+                raise RuntimeError(
+                    f"undefined variable '{expression.name}'",
+                    expression.line,
+                    expression.column,
+                )
             return binding.values[expression.name].value
         if isinstance(expression, Lambda):
-            return FunctionValue(expression.parameters, expression.body, scope.capture())
+            return FunctionValue(
+                expression.parameters,
+                expression.body,
+                scope.capture(),
+            )
         if isinstance(expression, ListLiteral):
             return [self._evaluate(element, scope) for element in expression.elements]
         if isinstance(expression, Call):
             callee = self._evaluate(expression.callee, scope)
             arguments = [self._evaluate(argument, scope) for argument in expression.arguments]
-            return self._call(callee, arguments, expression.line, expression.column)
+            return self._call(
+                callee,
+                arguments,
+                expression.line,
+                expression.column,
+            )
 
         if not isinstance(expression, Binary):
-            raise RuntimeError("expected Core AST; run desugaring first", expression.line, expression.column)
+            raise RuntimeError(
+                "expected Core AST; run desugaring first",
+                expression.line,
+                expression.column,
+            )
         left = self._evaluate(expression.left, scope)
         right = self._evaluate(expression.right, scope)
         operator = expression.operator
@@ -240,7 +345,11 @@ class Interpreter:
             return left * right
         if operator == "/":
             if right == 0:
-                raise RuntimeError("division by zero", expression.line, expression.column)
+                raise RuntimeError(
+                    "division by zero",
+                    expression.line,
+                    expression.column,
+                )
             quotient = abs(left) // abs(right)
             return -quotient if (left < 0) != (right < 0) else quotient
         if operator == "==":
@@ -255,12 +364,20 @@ class Interpreter:
             return left <= right
         if operator == ">=":
             return left >= right
-        raise RuntimeError(f"unsupported operator '{operator}'", expression.line, expression.column)
+        raise RuntimeError(
+            f"unsupported operator '{operator}'",
+            expression.line,
+            expression.column,
+        )
 
     @staticmethod
     def _instance(value: object, line: int, column: int) -> Instance:
         if not isinstance(value, Instance):
-            raise RuntimeError("member access requires an object", line, column)
+            raise RuntimeError(
+                "member access requires an object",
+                line,
+                column,
+            )
         return value
 
     @staticmethod
@@ -272,13 +389,25 @@ class Interpreter:
     def _call(self, callee: object, arguments: list[object], line: int, column: int) -> object:
         if callee is _MAP:
             if len(arguments) != 2:
-                raise RuntimeError("map expects a function and a list", line, column)
+                raise RuntimeError(
+                    "map expects a function and a list",
+                    line,
+                    column,
+                )
             function, values = arguments
             if not isinstance(values, list):
-                raise RuntimeError("map's second argument must be a list", line, column)
+                raise RuntimeError(
+                    "map's second argument must be a list",
+                    line,
+                    column,
+                )
             return [self._call(function, [value], line, column) for value in values]
         if not isinstance(callee, FunctionValue):
-            raise RuntimeError("attempted to call a non-function value", line, column)
+            raise RuntimeError(
+                "attempted to call a non-function value",
+                line,
+                column,
+            )
         if len(arguments) != len(callee.parameters):
             raise RuntimeError(
                 f"function expects {len(callee.parameters)} arguments but received {len(arguments)}",

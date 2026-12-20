@@ -22,7 +22,10 @@ class Parser:
         while not self._check("EOF"):
             statements.append(self._statement())
             if not self._check("EOF") and not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
-                self._error(self._peek(), "expected a newline between statements")
+                self._error(
+                    self._peek(),
+                    "expected a newline between statements",
+                )
             self._skip_newlines()
         return statements
     
@@ -38,7 +41,13 @@ class Parser:
             self._consume("CATCH", "expected 'catch' after the try block")
             name = self._consume("IDENTIFIER", "expected an exception variable after 'catch'")
             handler = self._required_block("expected a block after the catch variable")
-            return TryCatch(body, name.lexeme, handler, token.line, token.column)
+            return TryCatch(
+                body,
+                name.lexeme,
+                handler,
+                token.line,
+                token.column,
+            )
         if self._match("CLASS"):
             return self._class(self._previous())
         if self._match("LET"):
@@ -61,20 +70,41 @@ class Parser:
             name = self._advance()
             self._advance()  # '='
             self._skip_newlines()
-            return Assign(name.lexeme, self._expression(), name.line, name.column)
+            return Assign(
+                name.lexeme,
+                self._expression(),
+                name.line,
+                name.column,
+            )
         token = self._peek()
         expression = self._expression()
         if self._match("EQUAL"):
             if not isinstance(expression, Member):
-                self._error(token, "assignment requires a variable or field")
+                self._error(
+                    token,
+                    "assignment requires a variable or field",
+                )
             self._skip_newlines()
-            return FieldAssign(expression, self._expression(), token.line, token.column)
+            return FieldAssign(
+                expression,
+                self._expression(),
+                token.line,
+                token.column,
+            )
         if self._match("COLON_EQUAL"):
             self._skip_newlines()
-            return ReferenceAssign(expression, self._expression(), token.line, token.column)
+            return ReferenceAssign(
+                expression,
+                self._expression(),
+                token.line,
+                token.column,
+            )
         if isinstance(expression, (Call, NewObject, Force)):
             return ExpressionStatement(expression, token.line, token.column)
-        self._error(token, "only function calls may be used as expression statements")
+        self._error(
+            token,
+            "only function calls may be used as expression statements",
+        )
 
 
 
@@ -88,7 +118,13 @@ class Parser:
         self._consume("EQUAL", "expected '=' in variable declaration")
         self._skip_newlines()
         initializer = self._expression()
-        return Let(name.lexeme, annotation, initializer, keyword.line, keyword.column)
+        return Let(
+            name.lexeme,
+            annotation,
+            initializer,
+            keyword.line,
+            keyword.column,
+        )
 
     def _function(self, keyword: Token) -> FunctionDeclaration:
         name = self._consume("IDENTIFIER", "expected a function name after 'func'")
@@ -96,7 +132,14 @@ class Parser:
         return_annotation = self._type_after_colon()
         self._consume("EQUAL", "expected '=' before the function body")
         body = self._required_block("expected a block as the function body")
-        return FunctionDeclaration(name.lexeme, parameters, return_annotation, body, keyword.line, keyword.column)
+        return FunctionDeclaration(
+            name.lexeme,
+            parameters,
+            return_annotation,
+            body,
+            keyword.line,
+            keyword.column,
+        )
 
     def _class(self, keyword: Token) -> ClassDeclaration:
         name = self._consume("IDENTIFIER", "expected a class name")
@@ -113,12 +156,25 @@ class Parser:
             elif self._match("FUNC"):
                 methods.append(self._function(self._previous()))
             else:
-                self._error(self._peek(), "class bodies contain typed fields and methods")
+                self._error(
+                    self._peek(),
+                    "class bodies contain typed fields and methods",
+                )
             if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
-                self._error(self._peek(), "expected a newline between class members")
+                self._error(
+                    self._peek(),
+                    "expected a newline between class members",
+                )
             self._skip_newlines()
         self._consume("RIGHT_BRACE", "expected '}' after class members")
-        return ClassDeclaration(name.lexeme, fields, methods, keyword.line, keyword.column, parent)
+        return ClassDeclaration(
+            name.lexeme,
+            fields,
+            methods,
+            keyword.line,
+            keyword.column,
+            parent,
+        )
 
     def _return(self, keyword: Token) -> Return:
         if self._check("NEWLINE") or self._check("RIGHT_BRACE") or self._check("EOF"):
@@ -179,7 +235,10 @@ class Parser:
             self._consume("ARROW", "expected '->' before the function result type")
             result = self._type_annotation()
             return TypeAnnotation("fn", parameters, result=result)
-        self._error(self._peek(), "expected a primitive, function, or list type")
+        self._error(
+            self._peek(),
+            "expected a primitive, function, or list type",
+        )
 
     def _print(self, keyword: Token) -> Print:
         self._consume("LEFT_PAREN", "expected '(' after 'print'")
@@ -199,7 +258,13 @@ class Parser:
         if self.tokens[lookahead].kind == "ELSE":
             self.current = lookahead + 1
             else_block = self._required_block("expected a block after 'else'")
-        return If(condition, then_block, else_block, keyword.line, keyword.column)
+        return If(
+            condition,
+            then_block,
+            else_block,
+            keyword.line,
+            keyword.column,
+        )
 
     def _while(self, keyword: Token) -> While:
         condition = self._expression()
@@ -221,7 +286,14 @@ class Parser:
         self._skip_newlines()
         self._consume("RIGHT_PAREN", "expected ')' after range bounds")
         body = self._required_block("expected a block as the for body")
-        return For(name.lexeme, start, end, body, keyword.line, keyword.column)
+        return For(
+            name.lexeme,
+            start,
+            end,
+            body,
+            keyword.line,
+            keyword.column,
+        )
 
     def _required_block(self, message: str) -> Block:
         self._skip_newlines()
@@ -234,7 +306,10 @@ class Parser:
         while not self._check("RIGHT_BRACE") and not self._check("EOF"):
             statements.append(self._statement())
             if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
-                self._error(self._peek(), "expected a newline between statements")
+                self._error(
+                    self._peek(),
+                    "expected a newline between statements",
+                )
             self._skip_newlines()
         self._consume("RIGHT_BRACE", "expected '}' to close the block")
         return Block(statements, opening.line, opening.column)
@@ -245,7 +320,12 @@ class Parser:
         while self._match("AND"):
             operator = self._previous()
             self._skip_newlines()
-            expression = And(expression, self._equality(), operator.line, operator.column)
+            expression = And(
+                expression,
+                self._equality(),
+                operator.line,
+                operator.column,
+            )
         return expression
 
     def _equality(self):
@@ -254,7 +334,13 @@ class Parser:
             operator = self._previous()
             self._skip_newlines()
             right = self._comparison()
-            expression = Binary(expression, operator.lexeme, right, operator.line, operator.column)
+            expression = Binary(
+                expression,
+                operator.lexeme,
+                right,
+                operator.line,
+                operator.column,
+            )
         return expression
 
     def _comparison(self):
@@ -263,7 +349,13 @@ class Parser:
             operator = self._previous()
             self._skip_newlines()
             right = self._term()
-            expression = Binary(expression, operator.lexeme, right, operator.line, operator.column)
+            expression = Binary(
+                expression,
+                operator.lexeme,
+                right,
+                operator.line,
+                operator.column,
+            )
         return expression
 
     def _term(self):
@@ -272,7 +364,13 @@ class Parser:
             operator = self._previous()
             self._skip_newlines()
             right = self._factor()
-            expression = Binary(expression, operator.lexeme, right, operator.line, operator.column)
+            expression = Binary(
+                expression,
+                operator.lexeme,
+                right,
+                operator.line,
+                operator.column,
+            )
         return expression
 
     def _factor(self):
@@ -281,7 +379,13 @@ class Parser:
             operator = self._previous()
             self._skip_newlines()
             right = self._unary()
-            expression = Binary(expression, operator.lexeme, right, operator.line, operator.column)
+            expression = Binary(
+                expression,
+                operator.lexeme,
+                right,
+                operator.line,
+                operator.column,
+            )
         return expression
 
     def _unary(self):
@@ -312,13 +416,23 @@ class Parser:
             token = self._previous()
             name = self._consume("IDENTIFIER", "expected a class name after 'new'")
             self._consume("LEFT_PAREN", "expected '(' before constructor arguments")
-            expression = NewObject(name.lexeme, self._arguments(), token.line, token.column)
+            expression = NewObject(
+                name.lexeme,
+                self._arguments(),
+                token.line,
+                token.column,
+            )
         elif self._match("LAMBDA"):
             token = self._previous()
             parameters = self._parameters()
             self._consume("ARROW", "expected '->' after lambda parameters")
             self._skip_newlines()
-            expression = Lambda(parameters, self._expression(), token.line, token.column)
+            expression = Lambda(
+                parameters,
+                self._expression(),
+                token.line,
+                token.column,
+            )
         elif self._match("LEFT_PAREN"):
             self._skip_newlines()
             expression = self._expression()
@@ -328,7 +442,10 @@ class Parser:
             token = self._previous()
             expression = self._list_literal(token)
         else:
-            self._error(self._peek(), "expected a value, lambda, list, or parenthesized expression")
+            self._error(
+                self._peek(),
+                "expected a value, lambda, list, or parenthesized expression",
+            )
         return self._postfix(expression)
 
     def _match_expression(self, keyword: Token) -> Match:
@@ -348,12 +465,18 @@ class Parser:
                 self._advance()
                 pattern = None
             else:
-                self._error(token, "expected an int, bool, string literal, or '_' pattern")
+                self._error(
+                    token,
+                    "expected an int, bool, string literal, or '_' pattern",
+                )
             self._consume("ARROW", "expected '->' after the match pattern")
             self._skip_newlines()
             arms.append(MatchArm(pattern, self._expression(), token.line, token.column))
             if not self._check("RIGHT_BRACE") and not self._check("NEWLINE"):
-                self._error(self._peek(), "expected a newline between match arms")
+                self._error(
+                    self._peek(),
+                    "expected a newline between match arms",
+                )
             self._skip_newlines()
         self._consume("RIGHT_BRACE", "expected '}' after match arms")
         return Match(subject, arms, keyword.line, keyword.column)
@@ -362,10 +485,20 @@ class Parser:
         while True:
             if self._match("DOT"):
                 name = self._consume("IDENTIFIER", "expected a member name after '.'")
-                expression = Member(expression, name.lexeme, name.line, name.column)
+                expression = Member(
+                    expression,
+                    name.lexeme,
+                    name.line,
+                    name.column,
+                )
             elif self._match("LEFT_PAREN"):
                 opening = self._previous()
-                expression = Call(expression, self._arguments(), opening.line, opening.column)
+                expression = Call(
+                    expression,
+                    self._arguments(),
+                    opening.line,
+                    opening.column,
+                )
             else:
                 break
         return expression
@@ -404,7 +537,10 @@ class Parser:
     def _consume(self, kind: str, message: str) -> Token:
         if self._check(kind):
             return self._advance()
-        self._error(self._peek(), message)
+        self._error(
+            self._peek(),
+            message,
+        )
 
     def _match(self, *kinds: str) -> bool:
         if any(self._check(kind) for kind in kinds):

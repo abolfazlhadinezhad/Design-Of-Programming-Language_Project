@@ -177,7 +177,11 @@ class Lexer:
         self.tokens.append(Token(kind, text, value, self.start_line, self.start_column))
 
     def _error(self, message: str) -> None:
-        raise SyntaxError(message.rstrip(), self.start_line, self.start_column)
+        raise SyntaxError(
+            message.rstrip(),
+            self.start_line,
+            self.start_column,
+        )
 
     def _advance(self) -> str:
         char = self.source[self.current]
